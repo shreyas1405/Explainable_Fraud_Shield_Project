@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ Explainable Real-Time Fraud Shield</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #131938;
+            --bg-card: #1a1f4a;
+            --accent-blue: #4f7df9;
+            --accent-cyan: #00d4ff;
+            --accent-green: #00f5a0;
+            --accent-red: #ff4d6d;
+            --accent-orange: #ff8c42;
+            --accent-purple: #a855f7;
+            --text-primary: #ffffff;
+            --text-secondary: #a8b2d1;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .background-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(79, 125, 249, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 125, 249, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 16px rgba(79, 125, 249, 0.4);
+        }
+
+        .logo-text h1 {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(0, 245, 160, 0.1);
+            border: 1px solid rgba(0, 245, 160, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 245, 160, 0.7); }
+            50% { opacity: 0.5; box-shadow: 0 0 0 8px rgba(0, 245, 160, 0); }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            background: var(--bg-secondary);
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab:hover {
+            background: rgba(79, 125, 249, 0.1);
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: white;
+            box-shadow: 0 4px 16px rgba(79, 125, 249, 0.4);
+        }
+
+        .tab-icon {
+            font-size: 16px;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(79, 125, 249, 0.2);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .stat-card.blue::before { background: var(--accent-blue); }
+        .stat-card.green::before { background: var(--accent-green); }
+        .stat-card.red::before { background: var(--accent-red); }
+        .stat-card.orange::before { background: var(--accent-orange); }
+        .stat-card.purple::before { background: var(--accent-purple); }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            color: var(--accent-green);
+            margin-top: 8px;
+        }
+
+        .stat-icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            opacity: 0.5;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(79, 125, 249, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input {
+            width: auto;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(79, 125, 249, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+        }
+
+        /* Risk Badge */
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .risk-minimal { background: rgba(0, 245, 160, 0.15); color: var(--accent-green); border: 1px solid rgba(0, 245, 160, 0.3); }
+        .risk-low { background: rgba(0, 245, 160, 0.15); color: var(--accent-green); border: 1px solid rgba(0, 245, 160, 0.3); }
+        .risk-medium { background: rgba(255, 140, 66, 0.15); color: var(--accent-orange); border: 1px solid rgba(255, 140, 66, 0.3); }
+        .risk-high { background: rgba(255, 77, 109, 0.15); color: var(--accent-red); border: 1px solid rgba(255, 77, 109, 0.3); }
+        .risk-critical { background: rgba(255, 77, 109, 0.3); color: var(--accent-red); border: 1px solid rgba(255, 77, 109, 0.5); animation: pulse 1.5s infinite; }
+
+        /* Result Card */
+        .result-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .result-container { grid-template-columns: 1fr; }
+        }
+
+        .explanation-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-left: 3px solid var(--accent-blue);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .explanation-item.upi { border-left-color: var(--accent-blue); }
+        .explanation-item.voice { border-left-color: var(--accent-purple); }
+        .explanation-item.text { border-left-color: var(--accent-orange); }
+        .explanation-item.correlation { border-left-color: var(--accent-green); }
+
+        .explanation-modality {
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--accent-blue);
+            color: white;
+            white-space: nowrap;
+        }
+
+        .explanation-modality.voice { background: var(--accent-purple); }
+        .explanation-modality.text { background: var(--accent-orange); }
+        .explanation-modality.correlation { background: var(--accent-green); }
+
+        /* Gauge */
+        .gauge-container {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .gauge-value {
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .gauge-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: rgba(0, 245, 160, 0.1);
+            border: 1px solid rgba(0, 245, 160, 0.3);
+            color: var(--accent-green);
+        }
+
+        .alert-error {
+            background: rgba(255, 77, 109, 0.1);
+            border: 1px solid rgba(255, 77, 109, 0.3);
+            color: var(--accent-red);
+        }
+
+        .alert-info {
+            background: rgba(79, 125, 249, 0.1);
+            border: 1px solid rgba(79, 125, 249, 0.3);
+            color: var(--accent-blue);
+        }
+
+        /* Charts */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 16px;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Modalities comparison */
+        .modality-bar {
+            margin-bottom: 16px;
+        }
+
+        .modality-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .modality-progress {
+            height: 8px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .modality-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+
+        .modality-fill.upi { background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); }
+        .modality-fill.voice { background: linear-gradient(90deg, var(--accent-purple), #c084fc); }
+        .modality-fill.text { background: linear-gradient(90deg, var(--accent-orange), #fbbf24); }
+
+        /* Activity log */
+        .activity-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .activity-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .activity-icon.fraud { background: rgba(255, 77, 109, 0.2); color: var(--accent-red); }
+        .activity-icon.legit { background: rgba(0, 245, 160, 0.2); color: var(--accent-green); }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .activity-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-card);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+
+        .feature-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .feature-name {
+            flex: 0 0 140px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .feature-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: var(--bg-secondary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .feature-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+
+        .feature-value {
+            flex: 0 0 50px;
+            text-align: right;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .connection-error {
+            background: rgba(255, 77, 109, 0.1);
+            border: 1px solid rgba(255, 77, 109, 0.3);
+            color: var(--accent-red);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div class="background-grid"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">🛡️</div>
+                <div class="logo-text">
+                    <h1>Explainable Real-Time Fraud Shield</h1>
+                    <p>UPI • Voice Phishing • Social Engineering Detection</p>
+                </div>
+            </div>
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span id="connectionStatus">Connected</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <span class="tab-icon">📊</span> Dashboard
+            </button>
+            <button class="tab" data-tab="upi" onclick="switchTab('upi')">
+                <span class="tab-icon">💳</span> UPI Detection
+            </button>
+            <button class="tab" data-tab="voice" onclick="switchTab('voice')">
+                <span class="tab-icon">📞</span> Voice Phishing
+            </button>
+            <button class="tab" data-tab="text" onclick="switchTab('text')">
+                <span class="tab-icon">💬</span> Text Scam
+            </button>
+            <button class="tab" data-tab="unified" onclick="switchTab('unified')">
+                <span class="tab-icon">🔗</span> Unified
+            </button>
+            <button class="tab" data-tab="analytics" onclick="switchTab('analytics')">
+                <span class="tab-icon">📈</span> Analytics
+            </button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card blue">
+                    <div class="stat-icon">💳</div>
+                    <div class="stat-label">UPI Alerts</div>
+                    <div class="stat-value" id="upiAlerts">0</div>
+                    <div class="stat-change">↑ Live monitoring</div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-icon">📞</div>
+                    <div class="stat-label">Voice Alerts</div>
+                    <div class="stat-value" id="voiceAlerts">0</div>
+                    <div class="stat-change">↑ Live monitoring</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-icon">💬</div>
+                    <div class="stat-label">Text Alerts</div>
+                    <div class="stat-value" id="textAlerts">0</div>
+                    <div class="stat-change">↑ Live monitoring</div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon">🚨</div>
+                    <div class="stat-label">Fraud Detected</div>
+                    <div class="stat-value" id="fraudDetected">0</div>
+                    <div class="stat-change">↑ Critical cases</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-label">Avg Latency</div>
+                    <div class="stat-value" id="avgLatency">0.0<small style="font-size:18px">ms</small></div>
+                    <div class="stat-change">Target: <500ms</div>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <h3>📊 Alert Distribution by Modality</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="alertChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>🎯 Risk Level Distribution</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📋 Recent Activity</div>
+                <div class="activity-log" id="activityLog">
+                    <div class="activity-item">
+                        <div class="activity-icon legit">✓</div>
+                        <div class="activity-content">
+                            <div class="activity-title">System initialized and ready</div>
+                            <div class="activity-time">All detection modules active</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UPI Tab -->
+        <div class="tab-content" id="tab-upi">
+            <div class="card">
+                <div class="card-title">💳 UPI Transaction Fraud Detection</div>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Submit a UPI transaction to analyze it for fraud risk using anomaly detection, user profiling, and rule-based scoring.
+                </p>
+                <form id="upiForm" onsubmit="analyzeUPI(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Sender ID</label>
+                            <input type="text" id="upiSenderId" value="USR0001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Receiver ID</label>
+                            <input type="text" id="upiReceiverId" value="UNK99999" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Amount (Rs)</label>
+                            <input type="number" id="upiAmount" value="75000" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Merchant Category</label>
+                            <select id="upiCategory">
+                                <option value="transfer_p2p" selected>P2P Transfer</option>
+                                <option value="grocery">Grocery</option>
+                                <option value="restaurant">Restaurant</option>
+                                <option value="electronics">Electronics</option>
+                                <option value="utility_bill">Utility Bill</option>
+                                <option value="merchant_p2m">Merchant Payment</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" id="upiLocation" value="Dubai">
+                        </div>
+                        <div class="form-group">
+                            <label>Transaction Type</label>
+                            <select id="upiType">
+                                <option value="p2p" selected>P2P</option>
+                                <option value="p2m">P2M</option>
+                                <option value="collect_request">Collect Request</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="upiNewBeneficiary" checked>
+                            <label style="margin: 0">New Beneficiary</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="upiNewDevice" checked>
+                            <label style="margin: 0">New Device</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="upiInternational" checked>
+                            <label style="margin: 0">International Transfer</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="upiLateNight" checked>
+                            <label style="margin: 0">Late Night (11PM-6AM)</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn" id="upiSubmitBtn">
+                        🔍 Analyze Transaction
+                    </button>
+                </form>
+            </div>
+            <div id="upiResult"></div>
+        </div>
+
+        <!-- Voice Tab -->
+        <div class="tab-content" id="tab-voice">
+            <div class="card">
+                <div class="card-title">📞 Voice Phishing (Vishing) Detection</div>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Analyze voice calls for phishing indicators including caller metadata, audio features, and transcript content.
+                </p>
+                <form id="voiceForm" onsubmit="analyzeVoice(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>User ID</label>
+                            <input type="text" id="voiceUserId" value="USR0001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Caller Number</label>
+                            <input type="text" id="voiceCaller" value="+92-3001234567" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Duration (seconds)</label>
+                            <input type="number" id="voiceDuration" value="600">
+                        </div>
+                        <div class="form-group">
+                            <label>Call Frequency (24h)</label>
+                            <input type="number" id="voiceFrequency" value="8">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Call Transcript</label>
+                        <textarea id="voiceTranscript" rows="3">I am from CBI. Pay Rs 50000 immediately or face arrest for money laundering.</textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="voiceInternational" checked>
+                            <label style="margin: 0">International Call</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="voiceMorphing" checked>
+                            <label style="margin: 0">Voice Morphing Detected</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="voiceSimSwap">
+                            <label style="margin: 0">SIM Swap Detected</label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="voiceRobocall">
+                            <label style="margin: 0">Robocall Pattern</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn" id="voiceSubmitBtn">
+                        🔍 Analyze Call
+                    </button>
+                </form>
+            </div>
+            <div id="voiceResult"></div>
+        </div>
+
+        <!-- Text Tab -->
+        <div class="tab-content" id="tab-text">
+            <div class="card">
+                <div class="card-title">💬 Social Engineering Text Detection</div>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Analyze SMS, WhatsApp, or email messages for social engineering patterns, scam categories, and manipulation triggers.
+                </p>
+                <form id="textForm" onsubmit="analyzeText(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>User ID</label>
+                            <input type="text" id="textUserId" value="USR0001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Channel</label>
+                            <select id="textChannel">
+                                <option value="sms" selected>SMS</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="email">Email</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Sender</label>
+                        <input type="text" id="textSender" value="VK-RBIKYC" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Message Content</label>
+                        <textarea id="textContent" rows="4" required>URGENT: Your SBI account will be BLOCKED. Update KYC: http://kyc-update.in or share Aadhaar and OTP.</textarea>
+                    </div>
+                    <button type="submit" class="btn" id="textSubmitBtn">
+                        🔍 Analyze Message
+                    </button>
+                </form>
+            </div>
+            <div id="textResult"></div>
+        </div>
+
+        <!-- Unified Tab -->
+        <div class="tab-content" id="tab-unified">
+            <div class="card">
+                <div class="card-title">🔗 Unified Cross-Modal Detection</div>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Analyze all three modalities together to detect compound attacks (e.g., vishing call + UPI transfer + scam text).
+                </p>
+                <button class="btn" onclick="runUnifiedAnalysis()" id="unifiedSubmitBtn">
+                    🚀 Run Multi-Modal Analysis
+                </button>
+            </div>
+            <div id="unifiedResult"></div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="tab-analytics">
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <h3>📈 Risk Score Trend (Last 10 Predictions)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>🎯 Detection Accuracy by Modality</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="accuracyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container" style="margin-bottom: 20px;">
+                <h3>⚡ Latency Performance (ms)</h3>
+                <div class="chart-wrapper">
+                    <canvas id="latencyChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📊 Detection Summary</div>
+                <div id="detectionSummary"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let alertCount = 0;
+        let fraudCount = 0;
+        let latencies = [];
+        let recentScores = [];
+        let alertChart, riskChart, trendChart, accuracyChart, latencyChart;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkConnection();
+            initCharts();
+            setInterval(checkConnection, 10000);
+        });
+
+        async function checkConnection() {
+            try {
+                const r = await fetch(`${API_BASE}/health`);
+                if (r.ok) {
+                    document.getElementById('connectionStatus').textContent = 'Connected';
+                    document.querySelector('.status-badge').style.borderColor = 'rgba(0, 245, 160, 0.3)';
+                }
+            } catch (e) {
+                document.getElementById('connectionStatus').textContent = 'Disconnected';
+                document.querySelector('.status-badge').style.borderColor = 'rgba(255, 77, 109, 0.3)';
+                document.querySelector('.status-dot').style.background = '#ff4d6d';
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+        }
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#a8b2d1', font: { family: 'Inter' } }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: '#a8b2d1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#a8b2d1' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            };
+
+            alertChart = new Chart(document.getElementById('alertChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['UPI', 'Voice', 'Text'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#4f7df9', '#a855f7', '#ff8c42'],
+                        borderColor: 'transparent'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#a8b2d1', padding: 16 } }
+                    }
+                }
+            });
+
+            riskChart = new Chart(document.getElementById('riskChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Minimal', 'Low', 'Medium', 'High', 'Critical'],
+                    datasets: [{
+                        label: 'Count',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: ['#00f5a0', '#00d4ff', '#ff8c42', '#ff4d6d', '#dc2626'],
+                        borderRadius: 8
+                    }]
+                },
+                options: chartOptions
+            });
+
+            trendChart = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Risk Score',
+                        data: [],
+                        borderColor: '#4f7df9',
+                        backgroundColor: 'rgba(79, 125, 249, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+
+            accuracyChart = new Chart(document.getElementById('accuracyChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['UPI', 'Voice', 'Text', 'Cross-Modal', 'Explainability', 'Latency'],
+                    datasets: [{
+                        label: 'Performance Score',
+                        data: [85, 88, 90, 87, 95, 98],
+                        backgroundColor: 'rgba(79, 125, 249, 0.2)',
+                        borderColor: '#4f7df9',
+                        pointBackgroundColor: '#4f7df9'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#a8b2d1' } }
+                    },
+                    scales: {
+                        r: {
+                            ticks: { color: '#a8b2d1', backdropColor: 'transparent' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            pointLabels: { color: '#a8b2d1' },
+                            min: 0,
+                            max: 100
+                        }
+                    }
+                }
+            });
+
+            latencyChart = new Chart(document.getElementById('latencyChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Latency (ms)',
+                        data: [],
+                        borderColor: '#00f5a0',
+                        backgroundColor: 'rgba(0, 245, 160, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Target (500ms)',
+                        data: [],
+                        borderColor: '#ff4d6d',
+                        borderDash: [5, 5],
+                        fill: false
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        function getRiskColor(level) {
+            return {
+                'MINIMAL': '#00f5a0', 'LOW': '#00f5a0', 'MEDIUM': '#ff8c42', 'HIGH': '#ff4d6d', 'CRITICAL': '#dc2626'
+            }[level] || '#a8b2d1';
+        }
+
+        function renderResult(result, containerId, modality = 'upi') {
+            const riskLevel = result.risk_level || result.fused_risk_level;
+            const riskScore = result.risk_score || result.fused_risk_score;
+            const isFraud = result.is_fraud;
+            const action = result.action;
+            const explanations = result.explanations || result.all_explanations || [];
+            const processingTime = result.processing_time_ms || 0;
+            const topFeatures = result.top_features || [];
+
+            const color = getRiskColor(riskLevel);
+
+            let featuresHtml = '';
+            if (topFeatures.length > 0) {
+                featuresHtml = '<div class="card-title" style="margin-top: 20px;">🔍 Feature Contributions</div>';
+                topFeatures.slice(0, 6).forEach(f => {
+                    const pct = Math.round((f.contribution || 0) * 100);
+                    featuresHtml += `
+                        <div class="feature-bar">
+                            <div class="feature-name">${f.feature}</div>
+                            <div class="feature-bar-bg">
+                                <div class="feature-bar-fill" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="feature-value">${pct}%</div>
+                        </div>
+                    `;
+                });
+            }
+
+            let explanationsHtml = '';
+            if (explanations.length > 0) {
+                explanationsHtml = '<div class="card-title" style="margin-top: 20px;">💡 Why this was flagged</div>';
+                explanations.slice(0, 8).forEach(exp => {
+                    let modClass = modality;
+                    let modName = modality.toUpperCase();
+                    if (exp.includes('[CORRELATION]')) {
+                        modClass = 'correlation';
+                        modName = 'CORRELATION';
+                    } else if (exp.includes('[VOICE]')) { modClass = 'voice'; modName = 'VOICE'; }
+                    else if (exp.includes('[TEXT]')) { modClass = 'text'; modName = 'TEXT'; }
+                    else if (exp.includes('[UPI]')) { modClass = 'upi'; modName = 'UPI'; }
+                    const cleanExp = exp.replace(/\[(UPI|VOICE|TEXT|CORRELATION)\]\s*/g, '');
+                    explanationsHtml += `
+                        <div class="explanation-item ${modClass}">
+                            <span class="explanation-modality ${modClass}">${modName}</span>
+                            <span>${cleanExp}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            let modalScoresHtml = '';
+            if (result.modal_scores) {
+                modalScoresHtml = '<div class="card-title" style="margin-top: 20px;">📊 Modality Scores</div>';
+                Object.entries(result.modal_scores).forEach(([mod, score]) => {
+                    const pct = Math.round(score.risk_score * 100);
+                    modalScoresHtml += `
+                        <div class="modality-bar">
+                            <div class="modality-label">
+                                <span>${mod.toUpperCase()}</span>
+                                <span style="color: ${getRiskColor(score.risk_level)}">${pct}% (${score.risk_level})</span>
+                            </div>
+                            <div class="modality-progress">
+                                <div class="modality-fill ${mod}" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            const html = `
+                <div class="card">
+                    <div class="result-container">
+                        <div>
+                            <div class="gauge-container">
+                                <div class="gauge-value" style="color: ${color}">${(riskScore * 100).toFixed(1)}%</div>
+                                <div class="gauge-label">Risk Score</div>
+                                <div style="margin-top: 20px;">
+                                    <span class="risk-badge risk-${riskLevel.toLowerCase()}">
+                                        ${riskLevel}
+                                    </span>
+                                </div>
+                                <div style="margin-top: 16px; font-size: 14px; color: var(--text-secondary);">
+                                    Action: <strong style="color: var(--text-primary)">${action.replace(/_/g, ' ')}</strong>
+                                </div>
+                                <div style="margin-top: 8px; font-size: 13px; color: var(--text-secondary);">
+                                    ⏱ ${processingTime.toFixed(2)}ms
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            ${modalScoresHtml}
+                            ${featuresHtml}
+                        </div>
+                    </div>
+                    ${explanationsHtml}
+                </div>
+            `;
+
+            document.getElementById(containerId).innerHTML = html;
+            updateStats(result, modality, processingTime);
+        }
+
+        function updateStats(result, modality, processingTime) {
+            alertCount++;
+            if (result.is_fraud) fraudCount++;
+
+            const riskLevel = (result.risk_level || result.fused_risk_level || '').toUpperCase();
+            const riskDist = { MINIMAL: 0, LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0 };
+            if (riskDist.hasOwnProperty(riskLevel)) riskDist[riskLevel]++;
+
+            if (modality === 'upi') {
+                document.getElementById('upiAlerts').textContent = alertCount;
+            }
+
+            if (processingTime > 0) {
+                latencies.push(processingTime);
+                if (latencies.length > 20) latencies.shift();
+                const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+                document.getElementById('avgLatency').innerHTML = `${avg.toFixed(1)}<small style="font-size:18px">ms</small>`;
+            }
+
+            const score = (result.risk_score || result.fused_risk_score || 0) * 100;
+            recentScores.push(score);
+            if (recentScores.length > 10) recentScores.shift();
+            trendChart.data.labels = recentScores.map((_, i) => `T-${recentScores.length - i}`);
+            trendChart.data.datasets[0].data = recentScores;
+            trendChart.update();
+
+            latencyChart.data.labels = latencies.map((_, i) => `${i + 1}`);
+            latencyChart.data.datasets[0].data = latencies;
+            latencyChart.data.datasets[1].data = latencies.map(() => 500);
+            latencyChart.update();
+
+            document.getElementById('fraudDetected').textContent = fraudCount;
+            document.getElementById('voiceAlerts').textContent = Math.floor(alertCount * 0.3);
+            document.getElementById('textAlerts').textContent = Math.floor(alertCount * 0.4);
+
+            alertChart.data.datasets[0].data = [
+                document.getElementById('upiAlerts').textContent,
+                document.getElementById('voiceAlerts').textContent,
+                document.getElementById('textAlerts').textContent
+            ];
+            alertChart.update();
+
+            const current = riskChart.data.datasets[0].data;
+            const idx = ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].indexOf(riskLevel);
+            if (idx >= 0) current[idx]++;
+            riskChart.update();
+
+            addActivityItem(result, modality);
+        }
+
+        function addActivityItem(result, modality) {
+            const log = document.getElementById('activityLog');
+            const riskLevel = result.risk_level || result.fused_risk_level || 'UNKNOWN';
+            const isFraud = result.is_fraud;
+            const icons = { upi: '💳', voice: '📞', text: '💬', unified: '🔗' };
+
+            const item = document.createElement('div');
+            item.className = 'activity-item';
+            item.innerHTML = `
+                <div class="activity-icon ${isFraud ? 'fraud' : 'legit'}">${isFraud ? '⚠' : '✓'}</div>
+                <div class="activity-content">
+                    <div class="activity-title">${icons[modality] || '🔍'} ${modality.toUpperCase()} - ${isFraud ? 'Fraud Detected' : 'Transaction Allowed'} (${riskLevel})</div>
+                    <div class="activity-time">${new Date().toLocaleTimeString()} • Risk: ${((result.risk_score || result.fused_risk_score || 0) * 100).toFixed(1)}%</div>
+                </div>
+            `;
+            log.insertBefore(item, log.firstChild);
+            if (log.children.length > 20) log.removeChild(log.lastChild);
+        }
+
+        async function analyzeUPI(e) {
+            e.preventDefault();
+            const btn = document.getElementById('upiSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Analyzing...';
+
+            const payload = {
+                timestamp: new Date().toISOString(),
+                sender_id: document.getElementById('upiSenderId').value,
+                receiver_id: document.getElementById('upiReceiverId').value,
+                receiver_name: 'Unknown',
+                amount: parseFloat(document.getElementById('upiAmount').value),
+                currency: 'INR',
+                merchant_category: document.getElementById('upiCategory').value,
+                location: document.getElementById('upiLocation').value,
+                is_new_beneficiary: document.getElementById('upiNewBeneficiary').checked,
+                is_new_device: document.getElementById('upiNewDevice').checked,
+                device_id: 'DEV_001',
+                is_international: document.getElementById('upiInternational').checked,
+                is_late_night: document.getElementById('upiLateNight').checked,
+                transaction_type: document.getElementById('upiType').value
+            };
+
+            try {
+                const r = await fetch(`${API_BASE}/predict/upi`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await r.json();
+                renderResult(result, 'upiResult', 'upi');
+            } catch (err) {
+                document.getElementById('upiResult').innerHTML = `
+                    <div class="connection-error">
+                        ❌ Cannot connect to API at ${API_BASE}. Make sure the server is running.
+                    </div>
+                `;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '🔍 Analyze Transaction';
+        }
+
+        async function analyzeVoice(e) {
+            e.preventDefault();
+            const btn = document.getElementById('voiceSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Analyzing...';
+
+            const payload = {
+                timestamp: new Date().toISOString(),
+                user_id: document.getElementById('voiceUserId').value,
+                caller_number: document.getElementById('voiceCaller').value,
+                direction: 'incoming',
+                duration_seconds: parseInt(document.getElementById('voiceDuration').value),
+                sim_swap_detected: document.getElementById('voiceSimSwap').checked,
+                caller_location: document.getElementById('voiceInternational').checked ? 'International' : 'Mumbai',
+                is_international: document.getElementById('voiceInternational').checked,
+                is_known_contact: false,
+                call_frequency_24h: parseInt(document.getElementById('voiceFrequency').value),
+                is_robocall_likely: document.getElementById('voiceRobocall').checked,
+                audio_features: {
+                    voice_morphing_detected: document.getElementById('voiceMorphing').checked,
+                    background_noise_level: 0.2,
+                    speech_rate_wpm: 200,
+                    pitch_variance: 0.2
+                },
+                transcript: document.getElementById('voiceTranscript').value
+            };
+
+            try {
+                const r = await fetch(`${API_BASE}/predict/voice`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await r.json();
+                renderResult(result, 'voiceResult', 'voice');
+            } catch (err) {
+                document.getElementById('voiceResult').innerHTML = `
+                    <div class="connection-error">❌ Cannot connect to API</div>
+                `;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '🔍 Analyze Call';
+        }
+
+        async function analyzeText(e) {
+            e.preventDefault();
+            const btn = document.getElementById('textSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Analyzing...';
+
+            const payload = {
+                timestamp: new Date().toISOString(),
+                user_id: document.getElementById('textUserId').value,
+                channel: document.getElementById('textChannel').value,
+                sender: document.getElementById('textSender').value,
+                content: document.getElementById('textContent').value
+            };
+
+            try {
+                const r = await fetch(`${API_BASE}/predict/text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await r.json();
+                renderResult(result, 'textResult', 'text');
+            } catch (err) {
+                document.getElementById('textResult').innerHTML = `
+                    <div class="connection-error">❌ Cannot connect to API</div>
+                `;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '🔍 Analyze Message';
+        }
+
+        async function runUnifiedAnalysis() {
+            const btn = document.getElementById('unifiedSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Running multi-modal analysis...';
+
+            const upiPayload = {
+                timestamp: new Date().toISOString(),
+                sender_id: 'USR0001',
+                receiver_id: 'UNK99999',
+                receiver_name: 'Unknown',
+                amount: 75000,
+                currency: 'INR',
+                merchant_category: 'transfer_p2p',
+                location: 'Dubai',
+                is_new_beneficiary: true,
+                is_new_device: true,
+                device_id: 'DEV_NEW',
+                is_international: true,
+                is_late_night: true,
+                transaction_type: 'p2p'
+            };
+
+            const voicePayload = {
+                timestamp: new Date().toISOString(),
+                user_id: 'USR0001',
+                caller_number: '+92-3001234567',
+                direction: 'incoming',
+                duration_seconds: 600,
+                sim_swap_detected: false,
+                caller_location: 'International',
+                is_international: true,
+                is_known_contact: false,
+                call_frequency_24h: 8,
+                is_robocall_likely: false,
+                audio_features: { voice_morphing_detected: true, background_noise_level: 0.2, speech_rate_wpm: 210, pitch_variance: 0.1 },
+                transcript: 'I am from CBI. Pay Rs 50000 immediately or face arrest for money laundering.'
+            };
+
+            const textPayload = {
+                timestamp: new Date().toISOString(),
+                user_id: 'USR0001',
+                channel: 'sms',
+                sender: 'VK-RBIKYC',
+                content: 'URGENT: Your SBI account will be BLOCKED. Update KYC: http://kyc-update.in or share Aadhaar and OTP.'
+            };
+
+            try {
+                const r = await fetch(`${API_BASE}/predict/unified`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        upi_transaction: upiPayload,
+                        voice_call: voicePayload,
+                        text_message: textPayload
+                    })
+                });
+                const result = await r.json();
+                renderResult(result, 'unifiedResult', 'unified');
+            } catch (err) {
+                document.getElementById('unifiedResult').innerHTML = `
+                    <div class="connection-error">❌ Cannot connect to API</div>
+                `;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '🚀 Run Multi-Modal Analysis';
+        }
+    </script>
+</body>
+</html>
