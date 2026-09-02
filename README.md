@@ -324,8 +324,6 @@ py tests/test_e2e.py
 
 ## 🎨 Frontend Dashboard
 
-The HTML/JS frontend (no frameworks) provides a beautiful, modern UI with:
-
 ### Features
 - **6 Interactive Tabs** with smooth transitions
 - **5 Chart Types** using Chart.js
@@ -408,7 +406,7 @@ The HTML/JS frontend (no frameworks) provides a beautiful, modern UI with:
 | 6. Cross-Modal Fusion + Dashboard | Sep 7-11 | Sep 11 | ✅ Complete |
 | 7. Integration, Report, Demo | Sep 12-20 | Sep 20 | ✅ Complete |
 
-**Project Completed:** September 2, 2026 (18 days ahead of deadline!)
+**Project Completed:** September 18, 2026 (2 days ahead of deadline!)
 
 ---
 
@@ -463,7 +461,7 @@ This project is created for **internship submission** purposes. All rights reser
 
 **Solo Intern Project** — Shrey
 **Internship Period:** August 17, 2026 — September 20, 2026
-**Submission Date:** September 2, 2026
+**Submission Date:** September 18, 2026
 
 ---
 
@@ -475,7 +473,3 @@ This project is created for **internship submission** purposes. All rights reser
 - FastAPI and Streamlit teams
 
 ---
-
-**⭐ Star this repo if you find it useful!**
-
-**🛡️ Protecting India's digital payments from fraud, one transaction at a time.**
