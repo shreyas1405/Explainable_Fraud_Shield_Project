@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main, "upgrade/**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # Pinned by digest: a tag can be moved to other code, as happened to several scanners in March 2026
+  TERRAFORM: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
+  PROMETHEUS: prom/prometheus:v3.9.0@sha256:3ea2ed3b8cdfe3ff78aa05473a7ad36b916bdf2464c83b06bcd37c1a67620233
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/bootstrap_data.py
+      - name: Unit tests
+        run: pytest -q tests --ignore=tests/test_model_gate.py
+      - name: End-to-end test
+        run: python tests/test_e2e.py
+      - name: Model gate (fails if the rules or models score lower than the released ones)
+        run: pytest -q tests/test_model_gate.py
+
+  config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compose file
+        run: |
+          if docker compose config -q 2>/dev/null; then echo "Compose must refuse to start without an API key"; exit 1; fi
+          FRAUD_SHIELD_API_KEY=ci-check docker compose --profile cache config -q
+      - name: Terraform (format and validate only; nothing is applied)
+        run: |
+          docker run --rm -v "$PWD/infrastructure/terraform:/tf" -w /tf "$TERRAFORM" fmt -check -diff
+          docker run --rm -v "$PWD/infrastructure/terraform:/tf" -w /tf --entrypoint sh "$TERRAFORM" -c "terraform init -backend=false -input=false && terraform validate"
+      - name: Alert rules
+        run: docker run --rm --network none -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool "$PROMETHEUS" test rules alerts.test.yml

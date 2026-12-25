@@ -1,2 +1,7 @@
 # Hashes in models/model_card.json cover exact bytes
 models/*.json -text
+models/models.sha256 -text
+Dockerfile text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.tf text eol=lf

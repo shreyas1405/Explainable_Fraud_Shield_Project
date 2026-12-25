@@ -1,0 +1,36 @@
+# promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: up{job="fraud-shield"}
+        values: 1x4 0x10
+      - series: rate_limit_hits_total{job="fraud-shield"}
+        values: 0+50x20
+      - series: fraud_predictions_total{job="fraud-shield",decision="ALLOW",modality="upi"}
+        values: 0+20x1500
+      - series: fraud_predictions_total{job="fraud-shield",decision="BLOCK_AND_REPORT",modality="upi"}
+        values: 0+1x1440 1441+20x60
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: FraudShieldDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: FraudShieldDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: fraud-shield }
+            exp_annotations: { summary: The fraud API is not answering }
+      - eval_time: 15m
+        alertname: RateLimitBusy
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: Over 100 requests refused in 5 minutes. Look for one noisy client or probing. }
+      - eval_time: 1430m
+        alertname: FraudBlocksSpiking
+        exp_alerts: []
+      - eval_time: 1475m
+        alertname: FraudBlocksSpiking
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: Holds and blocks tripled. Either a scam wave or a bad rule change. }

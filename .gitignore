@@ -49,6 +49,14 @@ logs/
 *.bak
 *.swp
 
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+
+# Scan output
+sbom*.json
+
 # Generated test data
 /data/splits/
 /data/*.db*

@@ -241,6 +241,12 @@ def report(results):
     return "\n".join(out) + "\n"
 
 
+def write_manifest(folder):
+    """Hashes in sha256sum format. The API container checks its mounted models against the copy baked into the image."""
+    lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(folder.glob("*.json"))]
+    (folder / "models.sha256").write_bytes("".join(lines).encode())
+
+
 def write_outputs(specs, results):
     folder = ROOT / "models"
     folder.mkdir(exist_ok=True)
@@ -264,6 +270,7 @@ def write_outputs(specs, results):
         "test_results": results,
     }
     (folder / "model_card.json").write_bytes((json.dumps(card, indent=2) + "\n").encode())
+    write_manifest(folder)
     (ROOT / "docs" / "BENCHMARK.md").write_text(report(results), encoding="utf-8")
     print("Wrote models/ and docs/BENCHMARK.md")
 

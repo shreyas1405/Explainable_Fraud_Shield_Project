@@ -1,56 +1,28 @@
-"""API guard: rate limit, API key, body cap, request IDs, security headers and PII redaction."""
+"""API guard: rate limit, API key, body cap, request IDs and security headers."""
 import hmac
 import logging
 import os
-import re
 import time
-import traceback
 import uuid
 from collections import deque
-from typing import Any, Deque, Dict
+from typing import Deque, Dict
 
+import redis.asyncio as redis
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+from .observability import LATENCY, RATE_LIMIT_HITS, configure_logging
+
+configure_logging()
 log = logging.getLogger("fraud_shield")
 
 PUBLIC_PATHS = {"/", "/health"}
+PREDICT_PATHS = {f"/predict/{m}": m for m in ("upi", "voice", "text", "apk", "unified")}
 MAX_BODY_BYTES = 1_000_000
-
-_VPA = re.compile(r"\b(\w{1,2})[\w.\-]{0,64}@([A-Za-z][\w.\-]{0,64})")
-_LONG_NUMBER = re.compile(r"\+?\d(?:[\s\-]?\d){8,}")  # phone, account, card, Aadhaar
-_CODE_WORD = re.compile(r"\b(?:otp|one[- ]time password|passcode|pin|cvv|(?:security|verification) code|\d-digit code)\b", re.I)
-_CODE = re.compile(r"(?<!\d)\d(?:[ \-]?\d){2,7}(?!\d)")
-_CURRENCY_BEFORE = re.compile(r"(?:rs\.?|inr|\u20b9)\s*$", re.I)
-
-
-def _redact_text(text: str) -> str:
-    text = _VPA.sub(r"\1***@\2", text)
-    text = _LONG_NUMBER.sub(lambda m: "***" + m.group()[-2:], text)
-    if _CODE_WORD.search(text):
-        def mask(m):
-            return m.group() if _CURRENCY_BEFORE.search(text[max(0, m.start() - 5):m.start()]) else "***"
-        return _CODE.sub(mask, text)
-    return text
-
-
-def redact(value: Any) -> Any:
-    """Mask UPI IDs, emails, long numbers and OTPs in a string or a nested result."""
-    if isinstance(value, str):
-        return _redact_text(value)
-    if isinstance(value, dict):
-        return {k: v if k == "sha256" else redact(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [redact(v) for v in value]
-    return value
 
 
 class RateLimiter:
-    """Sliding window per client address.
-
-    shortcut: counts live in this process only; move to a shared store before running several workers.
-    """
+    """Sliding window per client address, counted in this process."""
 
     def __init__(self, limit: int, window_seconds: float = 60):
         self.limit, self.window = limit, window_seconds
@@ -70,6 +42,27 @@ class RateLimiter:
 
 
 limiter = RateLimiter(int(os.environ.get("FRAUD_SHIELD_RATE_LIMIT", "120")))
+_redis_url = os.environ.get("FRAUD_SHIELD_REDIS_URL")
+shared = redis.from_url(_redis_url, socket_timeout=0.2, socket_connect_timeout=0.2) if _redis_url else None
+
+
+async def allowed(client: str) -> bool:
+    """Count in Redis when it is configured, so several API copies share one limit."""
+    if shared is None:
+        return limiter.allow(client)
+    key, now = f"fraud_shield:rate:{client}", time.time()
+    try:
+        # shortcut: two steps, so a burst can slip a few requests past the limit; use a Lua script if that matters
+        async with shared.pipeline() as p:
+            _, seen = await p.zremrangebyscore(key, 0, now - limiter.window).zcard(key).execute()
+        if seen >= limiter.limit:
+            return False
+        async with shared.pipeline() as p:
+            await p.zadd(key, {uuid.uuid4().hex: now}).expire(key, int(limiter.window) + 1).execute()
+        return True
+    except (redis.RedisError, OSError) as e:
+        log.warning("Redis unavailable (%s); limiting in this process only", type(e).__name__)
+        return limiter.allow(client)
 
 if os.environ.get("FRAUD_SHIELD_API_KEY") is None:
     log.warning("DEV MODE: FRAUD_SHIELD_API_KEY is not set, so anyone who can reach this port can use the API")
@@ -81,7 +74,8 @@ def _client(request: Request) -> str:
 
 async def guard(request: Request, call_next):
     """Runs inside CORS, so browsers can read these refusals."""
-    if not limiter.allow(_client(request)):
+    if not await allowed(_client(request)):
+        RATE_LIMIT_HITS.inc()
         return JSONResponse({"detail": "Too many requests"}, 429, {"Retry-After": str(int(limiter.window))})
 
     key = os.environ.get("FRAUD_SHIELD_API_KEY")
@@ -105,13 +99,17 @@ async def envelope(request: Request, call_next):
     request_id, start = uuid.uuid4().hex, time.perf_counter()
     try:
         response = await call_next(request)
-    except Exception as e:
-        log.error("%s unhandled error\n%s", request_id, redact("".join(traceback.format_exception(e))))
+    except Exception:
+        log.exception("unhandled error", extra={"fields": {"request_id": request_id}})
         response = JSONResponse({"detail": "Internal error", "request_id": request_id}, 500)
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    log.info("%s %s %s %r %d %.1fms", request_id, _client(request), request.method,
-             redact(request.url.path), response.status_code, (time.perf_counter() - start) * 1000)
+    seconds = time.perf_counter() - start
+    if request.url.path in PREDICT_PATHS:
+        LATENCY.labels(PREDICT_PATHS[request.url.path]).observe(seconds)
+    log.info("request", extra={"fields": {
+        "request_id": request_id, "client": _client(request), "method": request.method, "path": request.url.path,
+        "status": response.status_code, "ms": round(seconds * 1000, 1)}})
     return response

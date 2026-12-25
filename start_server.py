@@ -1,4 +1,4 @@
-"""Start the API and web dashboard on http://127.0.0.1:8010."""
+"""Start the API and web dashboard on http://127.0.0.1:8010 (FRAUD_SHIELD_HOST changes the address)."""
 import os
 import sys
 
@@ -9,4 +9,4 @@ import uvicorn
 from api.main import app
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8010, proxy_headers=False)
+    uvicorn.run(app, host=os.environ.get("FRAUD_SHIELD_HOST", "127.0.0.1"), port=8010, proxy_headers=False, log_config=None)

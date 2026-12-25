@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from api import security
 from api.main import app, state
-from api.security import RateLimiter, redact
+from api.observability import JsonFormatter, redact
+from api.security import RateLimiter
 from api.store import AlertStore
 
 client = TestClient(app)
@@ -109,8 +110,10 @@ def test_errors_reveal_nothing(monkeypatch, caplog):
     monkeypatch.setattr(state.upi_detector, "predict", boom)
     r = client.post("/predict/upi", json=UPI)
     assert r.status_code == 500 and set(r.json()) == {"detail", "request_id"}
-    assert r.json()["request_id"] in caplog.text
-    assert "9876543210" not in caplog.text and "***10" in caplog.text
+    lines = [json.loads(JsonFormatter().format(rec)) for rec in caplog.records if rec.name == "fraud_shield"]
+    failure = next(line for line in lines if line["message"] == "unhandled error")
+    assert failure["request_id"] == r.json()["request_id"]
+    assert "9876543210" not in json.dumps(lines) and "***10" in failure["trace"]
 
 
 def test_browser_utc_time_is_read_as_indian_time():

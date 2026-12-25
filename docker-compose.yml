@@ -1,0 +1,69 @@
+# Set FRAUD_SHIELD_API_KEY in .env first (see .env.example), then: docker compose up --build
+# Shared rate limit in Redis: set FRAUD_SHIELD_REDIS_URL=redis://redis:6379/0 and add --profile cache
+name: fraud-shield
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  api:
+    <<: *hardened
+    image: fraud-shield-api:local
+    build: { context: ., target: api }
+    ports: ["127.0.0.1:8010:8010"]
+    environment:
+      FRAUD_SHIELD_API_KEY: ${FRAUD_SHIELD_API_KEY:?Set FRAUD_SHIELD_API_KEY in .env}
+      FRAUD_SHIELD_RATE_LIMIT: ${FRAUD_SHIELD_RATE_LIMIT:-120}
+      FRAUD_SHIELD_REDIS_URL: ${FRAUD_SHIELD_REDIS_URL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      FRAUD_SHIELD_HOST: 0.0.0.0
+    volumes:
+      - ./models:/app/models:ro
+      - alerts:/state
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    mem_limit: 256m
+    cpus: 1
+    networks: [front, cache]
+
+  dashboard:
+    <<: *hardened
+    image: fraud-shield-dashboard:local
+    build: { context: ., target: dashboard }
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      FRAUD_SHIELD_API_KEY: ${FRAUD_SHIELD_API_KEY:?Set FRAUD_SHIELD_API_KEY in .env}
+      FRAUD_SHIELD_URL: http://api:8010
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    mem_limit: 384m
+    cpus: 1
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [front]
+
+  redis:
+    <<: *hardened
+    profiles: [cache]
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: "999:1000"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-ttl"]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+    networks: [cache]
+
+networks:
+  front:
+  cache:
+    internal: true
+
+volumes:
+  alerts:

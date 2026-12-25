@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: fraud-shield
+    http_headers:
+      X-API-Key:
+        files: [/run/secrets/fraud_shield_api_key]
+    static_configs:
+      - targets: [api:8010]

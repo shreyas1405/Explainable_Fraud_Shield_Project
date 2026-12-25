@@ -1,0 +1,10 @@
+*
+!requirements-api.txt
+!requirements-dashboard.txt
+!src
+!dashboard/app.py
+!frontend/index.html
+!models/*.json
+!models/models.sha256
+!scripts/bootstrap_data.py
+**/__pycache__

@@ -1,0 +1,31 @@
+groups:
+  - name: fraud-shield
+    rules:
+      - alert: FraudShieldDown
+        expr: up{job="fraud-shield"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: The fraud API is not answering
+      - alert: FraudShieldSlow
+        expr: histogram_quantile(0.99, sum by (le) (rate(fraud_latency_seconds_bucket[5m]))) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: The slowest 1% of checks take over 50 ms
+      - alert: FraudBlocksSpiking
+        # Three times the last day's rate, and enough checks for the share to mean something
+        expr: |
+          sum(rate(fraud_predictions_total{decision=~"HOLD.*|BLOCK.*"}[15m]))
+            > 3 * sum(rate(fraud_predictions_total{decision=~"HOLD.*|BLOCK.*"}[1d]))
+          and sum(increase(fraud_predictions_total[15m])) > 100
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Holds and blocks tripled. Either a scam wave or a bad rule change.
+      - alert: RateLimitBusy
+        expr: sum(increase(rate_limit_hits_total[5m])) > 100
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Over 100 requests refused in 5 minutes. Look for one noisy client or probing.

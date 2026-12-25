@@ -1,5 +1,6 @@
 """FastAPI application for the Explainable Fraud Shield."""
 import json
+import logging
 import os
 import sys
 import time
@@ -8,7 +9,8 @@ from typing import Annotated
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -17,6 +19,7 @@ from api.models import (
     ApkIndicatorRequest, ApkRiskResult,
     RiskResult, FusedRiskResult, UnifiedFraudRequest, HealthResponse
 )
+from api.observability import APK_INDICATORS, PREDICTIONS
 from api.security import envelope, guard
 from api.store import AlertStore
 from ml.apk_indicator_adapter import score_apk
@@ -26,6 +29,7 @@ from ml.voice_detector import VoicePhishingDetector
 from ml.text_detector import SocialEngineeringDetector
 from ml.risk_fusion import RiskFusionEngine
 
+log = logging.getLogger("fraud_shield")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 class AppState:
@@ -68,9 +72,9 @@ def _initialize_detectors():
                 elif kind == "voice":
                     state.voice_detector.load_user_history([c for c in data if not c.get("is_fraud")][:50])
             except Exception as e:
-                print(f"Warning: Failed to load {path}: {e}")
+                log.warning("Could not load %s: %s", path, e)
 
-    print("Explainable Fraud Shield API: detectors initialized")
+    log.info("Detectors ready")
 
 
 _initialize_detectors()
@@ -81,7 +85,7 @@ async def lifespan(app: FastAPI):
     """Initialize detectors and load history on startup."""
     _initialize_detectors()
     yield
-    print("Shutting down")
+    log.info("Shutting down")
 
 
 app = FastAPI(
@@ -127,6 +131,11 @@ async def health():
     }
 
 
+def _record(modality, timestamp, user_id, result):
+    PREDICTIONS.labels(modality, result["action"]).inc()
+    state.alerts.add(modality, timestamp, user_id, result)
+
+
 def _timed(predict, event):
     start = time.perf_counter()
     result = predict(event)
@@ -141,7 +150,7 @@ async def predict_upi(txn: UPITransactionRequest):
     result = _timed(state.upi_detector.predict, event)
     result["second_opinion"] = state.second_opinion.give(
         result["is_fraud"], upi=event, profile=state.upi_detector.user_profiles.get(txn.sender_id))
-    state.alerts.add("upi", txn.timestamp, txn.sender_id, result)
+    _record("upi", txn.timestamp, txn.sender_id, result)
     return result
 
 
@@ -151,7 +160,7 @@ async def predict_voice(call: VoiceCallRequest):
     event = call.model_dump()
     result = _timed(state.voice_detector.predict, event)
     result["second_opinion"] = state.second_opinion.give(result["is_fraud"], voice=event)
-    state.alerts.add("voice", call.timestamp, call.user_id, result)
+    _record("voice", call.timestamp, call.user_id, result)
     return result
 
 
@@ -161,7 +170,7 @@ async def predict_text(msg: TextMessageRequest):
     event = msg.model_dump()
     result = _timed(state.text_detector.predict, event)
     result["second_opinion"] = state.second_opinion.give(result["is_fraud"], text=event)
-    state.alerts.add("text", msg.timestamp, msg.user_id, result)
+    _record("text", msg.timestamp, msg.user_id, result)
     return result
 
 
@@ -169,7 +178,9 @@ async def predict_text(msg: TextMessageRequest):
 async def predict_apk(apk: ApkIndicatorRequest):
     """Score one app from the APK lab report. Takes defanged indicators, never an APK."""
     result = _timed(score_apk, apk.model_dump())
-    state.alerts.add("apk", None, None, result)
+    for feature in result["top_features"]:
+        APK_INDICATORS.labels(feature["feature"]).inc()
+    _record("apk", None, None, result)
     return result
 
 
@@ -211,8 +222,14 @@ async def predict_unified(request: UnifiedFraudRequest):
         fused["is_fraud"], upi=upi_dict, voice=voice_dict, text=text_dict,
         profile=state.upi_detector.user_profiles.get(upi_dict["sender_id"]) if upi_dict else None)
     fused["processing_time_ms"] = (time.perf_counter() - start) * 1000
-    state.alerts.add("unified", timestamp, event_context.get("user_id"), fused)
+    _record("unified", timestamp, event_context.get("user_id"), fused)
     return fused
+
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics():
+    """Prometheus metrics. Needs the API key like every other route."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/alerts/recent")
@@ -236,4 +253,4 @@ async def stats():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8010, proxy_headers=False)
+    uvicorn.run(app, host="127.0.0.1", port=8010, proxy_headers=False, log_config=None)
