@@ -20,6 +20,7 @@ from api.models import (
 from api.security import envelope, guard
 from api.store import AlertStore
 from ml.apk_indicator_adapter import score_apk
+from ml.second_opinion import SecondOpinion
 from ml.upi_detector import UPIFraudDetector
 from ml.voice_detector import VoicePhishingDetector
 from ml.text_detector import SocialEngineeringDetector
@@ -33,6 +34,7 @@ class AppState:
         self.voice_detector = None
         self.text_detector = None
         self.fusion_engine = None
+        self.second_opinion = None
         self.alerts = None
 
 state = AppState()
@@ -48,6 +50,7 @@ def _initialize_detectors():
     state.voice_detector = VoicePhishingDetector()
     state.text_detector = SocialEngineeringDetector()
     state.fusion_engine = RiskFusionEngine()
+    state.second_opinion = SecondOpinion()
     state.alerts = AlertStore(os.environ.get("FRAUD_SHIELD_DB", os.path.join(data_dir, "alerts.db")))
 
     history_files = {
@@ -134,7 +137,10 @@ def _timed(predict, event):
 @app.post("/predict/upi", response_model=RiskResult)
 async def predict_upi(txn: UPITransactionRequest):
     """Predict fraud risk for a single UPI transaction."""
-    result = _timed(state.upi_detector.predict, txn.model_dump())
+    event = txn.model_dump()
+    result = _timed(state.upi_detector.predict, event)
+    result["second_opinion"] = state.second_opinion.give(
+        result["is_fraud"], upi=event, profile=state.upi_detector.user_profiles.get(txn.sender_id))
     state.alerts.add("upi", txn.timestamp, txn.sender_id, result)
     return result
 
@@ -142,7 +148,9 @@ async def predict_upi(txn: UPITransactionRequest):
 @app.post("/predict/voice", response_model=RiskResult)
 async def predict_voice(call: VoiceCallRequest):
     """Predict fraud risk for a voice call."""
-    result = _timed(state.voice_detector.predict, call.model_dump())
+    event = call.model_dump()
+    result = _timed(state.voice_detector.predict, event)
+    result["second_opinion"] = state.second_opinion.give(result["is_fraud"], voice=event)
     state.alerts.add("voice", call.timestamp, call.user_id, result)
     return result
 
@@ -150,7 +158,9 @@ async def predict_voice(call: VoiceCallRequest):
 @app.post("/predict/text", response_model=RiskResult)
 async def predict_text(msg: TextMessageRequest):
     """Predict fraud risk for a text message."""
-    result = _timed(state.text_detector.predict, msg.model_dump())
+    event = msg.model_dump()
+    result = _timed(state.text_detector.predict, event)
+    result["second_opinion"] = state.second_opinion.give(result["is_fraud"], text=event)
     state.alerts.add("text", msg.timestamp, msg.user_id, result)
     return result
 
@@ -167,6 +177,7 @@ async def predict_apk(apk: ApkIndicatorRequest):
 async def predict_unified(request: UnifiedFraudRequest):
     """Unified cross-modal fraud prediction."""
     start = time.perf_counter()
+    upi_dict = voice_dict = text_dict = None
     upi_result = voice_result = text_result = apk_result = None
     event_context = {}
     timestamp = None
@@ -196,6 +207,9 @@ async def predict_unified(request: UnifiedFraudRequest):
         apk_result=apk_result,
         event_context=event_context
     )
+    fused["second_opinion"] = state.second_opinion.give(
+        fused["is_fraud"], upi=upi_dict, voice=voice_dict, text=text_dict,
+        profile=state.upi_detector.user_profiles.get(upi_dict["sender_id"]) if upi_dict else None)
     fused["processing_time_ms"] = (time.perf_counter() - start) * 1000
     state.alerts.add("unified", timestamp, event_context.get("user_id"), fused)
     return fused

@@ -111,6 +111,16 @@ class FeatureContribution(BaseModel):
     explanation: str
 
 
+class SecondOpinionResult(BaseModel):
+    """The trained model's view. Information only: the rules decide the action."""
+    score: float
+    cutoff: float
+    leans_scam: bool
+    agrees_with_rules: bool
+    reasons: List[str]
+    note: str
+
+
 class RiskResult(BaseModel):
     risk_score: float
     risk_level: str
@@ -118,6 +128,7 @@ class RiskResult(BaseModel):
     action: str
     top_features: List[FeatureContribution]
     explanations: List[str]
+    second_opinion: Optional[SecondOpinionResult] = None
     processing_time_ms: Optional[float] = None
 
 
@@ -137,6 +148,7 @@ class FusedRiskResult(BaseModel):
     correlation_boost: float
     unified_explanation: str
     all_explanations: List[str]
+    second_opinion: Optional[SecondOpinionResult] = None
     processing_time_ms: Optional[float] = None
 
 

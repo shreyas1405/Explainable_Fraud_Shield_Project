@@ -35,7 +35,7 @@ def upi_features(txn: Dict[str, Any], profile: Any = None) -> Features:
         f"type={txn.get('transaction_type')}": 1.0,
         f"category={txn.get('merchant_category')}": 1.0,
     }
-    if profile is not None and profile.transaction_count >= 5:
+    if profile is not None and profile.transaction_count >= 5 and profile.avg_amount > 0:
         f["times_usual_amount"] = min(math.log2(amount / profile.avg_amount + 1), 6)
         f["over_p99"] = float(amount > profile.p99_amount)
         f["other_device"] = float(txn.get("device_id") != profile.primary_device)
@@ -79,3 +79,8 @@ def text_features(msg: Dict[str, Any]) -> Features:
         "capitals": sum(c.isupper() for c in content) / max(len(content), 1),
         **words(content),
     }
+
+
+def combined_features(logits: Dict[str, float]) -> Features:
+    """Input of the combined model: which signals are present and what each single model made of them."""
+    return {**{f"has_{p}": 1.0 for p in logits}, **{f"{p}_logit": max(-8.0, min(8.0, v)) for p, v in logits.items()}}

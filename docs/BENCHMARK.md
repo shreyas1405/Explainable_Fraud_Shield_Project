@@ -90,15 +90,15 @@ Milliseconds per decision, one at a time, including feature extraction. Intel64 
 
 | Set | Engine | p50 | p95 | p99 |
 |---|---|---|---|---|
-| UPI payments | Rules | 0.044 | 0.056 | 0.088 |
-| UPI payments | Logistic regression | 0.005 | 0.011 | 0.019 |
-| UPI payments | Random forest | 22.413 | 28.026 | 36.551 |
-| Calls | Rules | 0.043 | 0.083 | 0.148 |
-| Calls | Logistic regression | 0.028 | 0.056 | 0.061 |
-| Calls | Random forest | 14.738 | 25.284 | 29.229 |
-| Messages | Rules | 0.071 | 0.123 | 0.168 |
-| Messages | Logistic regression | 0.042 | 0.080 | 0.094 |
-| Messages | Random forest | 19.789 | 25.131 | 29.622 |
-| Combined cases (fused engine) | Rules | 0.315 | 0.724 | 1.046 |
-| Combined cases (fused engine) | Logistic regression | 0.098 | 0.170 | 0.196 |
-| Combined cases (fused engine) | Random forest | 21.620 | 26.131 | 29.460 |
+| UPI payments | Rules | 0.040 | 0.071 | 0.112 |
+| UPI payments | Logistic regression | 0.004 | 0.005 | 0.024 |
+| UPI payments | Random forest | 16.797 | 21.936 | 24.513 |
+| Calls | Rules | 0.043 | 0.073 | 0.109 |
+| Calls | Logistic regression | 0.032 | 0.057 | 0.077 |
+| Calls | Random forest | 23.795 | 37.222 | 71.118 |
+| Messages | Rules | 0.100 | 0.192 | 0.299 |
+| Messages | Logistic regression | 0.035 | 0.048 | 0.069 |
+| Messages | Random forest | 14.030 | 18.126 | 20.506 |
+| Combined cases (fused engine) | Rules | 0.176 | 0.242 | 0.333 |
+| Combined cases (fused engine) | Logistic regression | 0.084 | 0.145 | 0.517 |
+| Combined cases (fused engine) | Random forest | 19.520 | 33.099 | 39.749 |

@@ -1227,6 +1227,21 @@
                 });
             }
 
+            let opinionHtml = '';
+            const opinion = result.second_opinion;
+            if (opinion) {
+                const verdict = opinion.leans_scam ? 'leans scam' : 'leans genuine';
+                const why = opinion.reasons.length ? `Main reasons: ${opinion.reasons.join(', ')}. ` : '';
+                opinionHtml = `
+                    <div class="card-title" style="margin-top: 20px;">🤖 Second opinion: ${verdict}</div>
+                    <p style="color: var(--text-secondary);">
+                        ${opinion.agrees_with_rules ? 'Agrees' : '<strong style="color: var(--text-primary)">Disagrees</strong>'} with the rules on whether this is fraud.
+                        Model score ${(opinion.score * 100).toFixed(0)}, cutoff ${(opinion.cutoff * 100).toFixed(0)}.
+                        ${escapeHtml(why + opinion.note)}
+                    </p>
+                `;
+            }
+
             const html = `
                 <div class="card">
                     <div class="result-container">
@@ -1253,6 +1268,7 @@
                         </div>
                     </div>
                     ${explanationsHtml}
+                    ${opinionHtml}
                 </div>
             `;
 

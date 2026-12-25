@@ -303,8 +303,8 @@ Measured on the held-out part of a 13,000-row synthetic dataset that includes su
 | Combined cases | 32% / 91% | 98% / 91% |
 
 - **The rule engine rarely raises a false alarm but misses many scams**, especially payments the victim makes from their own phone.
-- A decision takes about 1 ms or less (p99, rule engine). A full HTTP request including storage took 4.3 ms at p50 and 6.3 ms at p99 on a busy laptop.
-- The trained models are a comparison and are not used by the API.
+- A decision takes about 1 ms or less (p99, rule engine). A full HTTP request including storage took 2.8 ms at p50 and 5.7 ms at p99 on a busy laptop.
+- The API adds the logistic-regression score to each reply as `second_opinion`. It is for information only: the rules alone decide the score, action and fraud flag.
 
 To reproduce:
 ```powershell

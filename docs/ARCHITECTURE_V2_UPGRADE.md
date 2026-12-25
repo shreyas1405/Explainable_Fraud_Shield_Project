@@ -27,16 +27,17 @@ flowchart LR
     web["Web dashboard<br/>served by the API"] --> guard
     st["Streamlit 127.0.0.1:8501"] --> guard
 
-    subgraph offline["Offline benchmark (not in the request path)"]
+    subgraph offline["Offline training and benchmark"]
         gen["Seeded generators<br/>70/15/15 splits"] --> train["Logistic regression,<br/>random forest"] --> card["models/*.json +<br/>model_card.json (SHA-256)"]
     end
     engine -. "same test split" .-> train
+    card -. "second opinion,<br/>display only" .-> xai
 ```
 
 Design decisions:
 
 - **The APK never reaches Windows tooling.** Only the container opens it. The API accepts the lab's JSON and rejects any entry that still holds a live URL.
-- **The rule engine stays in charge of live scoring.** It needs no ML packages. The trained models are a measured comparison; they are not wired into the API.
+- **The rule engine stays in charge of live scoring.** It needs no ML packages. The logistic-regression models add a `second_opinion` to each reply for payments, calls, messages and combined cases. It cannot change the score, action or fraud flag, and it is empty if a model file is missing or altered.
 - **Models ship as JSON weights, not pickle.** Loading one cannot run code.
 - **One port for the API and the web page.** The page is same-origin, so CORS only has to admit Streamlit.
 

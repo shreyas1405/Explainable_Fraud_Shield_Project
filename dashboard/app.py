@@ -228,6 +228,15 @@ def render_result(result: dict, event_type: str, actual_label: bool):
     else:
         st.info("No fraud indicators detected.")
 
+    opinion = result.get("second_opinion")
+    if opinion:
+        st.markdown(f"### 🤖 Second opinion: {'leans scam' if opinion['leans_scam'] else 'leans genuine'}")
+        st.write(f"{'Agrees' if opinion['agrees_with_rules'] else 'Disagrees'} with the rules on whether this is fraud. "
+                 f"Model score {opinion['score'] * 100:.0f}, cutoff {opinion['cutoff'] * 100:.0f}.")
+        if opinion["reasons"]:
+            st.text("Main reasons: " + ", ".join(opinion["reasons"]))
+        st.caption(opinion["note"])
+
     if "modal_scores" in result and result["modal_scores"]:
         st.markdown("### 📊 Cross-Modal Scores")
         modal_df = pd.DataFrame([

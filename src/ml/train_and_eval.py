@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from data.build_dataset import SEED, SETS
-from ml.features import text_features, upi_features, voice_features
+from ml.features import combined_features, text_features, upi_features, voice_features
 from ml.ml_model import LinearModel
 from ml.risk_fusion import RiskFusionEngine
 from ml.text_detector import SocialEngineeringDetector
@@ -74,12 +74,7 @@ class Featurizer:
             return voice_features(event)
         if kind == "text":
             return text_features(event)
-        out = {}
-        for p in PARTS:
-            if p in event:
-                out[f"has_{p}"] = 1.0
-                out[f"{p}_logit"] = max(-8.0, min(8.0, self.part_models[p].logit(self(p, event[p]))))
-        return out
+        return combined_features({p: self.part_models[p].logit(self(p, event[p])) for p in PARTS if p in event})
 
 
 def train_models(rows, featurize, kind):
@@ -257,7 +252,7 @@ def write_outputs(specs, results):
     card = {
         "name": "Fraud Shield baseline models",
         "type": "Logistic regression with weights as JSON. The random forest is a comparison only and is not saved.",
-        "intended_use": "Benchmark against the rule engine. Not used by the API.",
+        "intended_use": "Benchmark against the rule engine, and a second opinion in API replies that never changes the action.",
         "training_data": "Synthetic, from src/data/build_dataset.py",
         "seed": SEED,
         "versions": {"python": platform.python_version(), "scikit-learn": sklearn.__version__, "numpy": np.__version__},
