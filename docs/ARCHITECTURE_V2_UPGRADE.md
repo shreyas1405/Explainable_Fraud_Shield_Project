@@ -99,4 +99,5 @@ Two facts the explanations rely on: a UPI PIN is only ever entered to **pay**, n
 
 - All training and test data is synthetic. Benchmark numbers compare engines with each other; they do not predict results on real traffic.
 - APK indicators show what an app can do, not what it does.
-- Rule weights were set by hand.
+- Rule weights were set by hand. At the shipped cutoff the rules miss most subtle scams; see [BENCHMARK.md](BENCHMARK.md).
+- Correlation used to compare a request only with earlier ones, so a scam call and payment sent together got no boost. v2 compares signals within a request too. On the combined test set this raised recall from 0.25 to 0.32 at the 0.5 cutoff.

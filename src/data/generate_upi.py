@@ -61,7 +61,7 @@ def generate_legitimate_transaction(timestamp: datetime, user_id: str) -> Dict[s
     amount = round(random.uniform(low, high), 2)
 
     hour = timestamp.hour
-    is_late_night = hour < 6 or hour > 23
+    is_late_night = hour < 6 or hour >= 23
 
     return {
         "transaction_id": f"TXN{random.randint(100000, 999999)}",
@@ -102,7 +102,7 @@ def generate_fraudulent_transaction(timestamp: datetime, user_id: str) -> Dict[s
     ])
 
     hour = timestamp.hour
-    is_late_night = hour < 6 or hour > 23
+    is_late_night = hour < 6 or hour >= 23
 
     base_txn = {
         "transaction_id": f"TXN{random.randint(100000, 999999)}",
@@ -253,6 +253,41 @@ def generate_fraudulent_transaction(timestamp: datetime, user_id: str) -> Dict[s
         })
 
     return base_txn
+
+
+def generate_lookalike_transaction(timestamp: datetime, user_id: str) -> Dict[str, Any]:
+    """A legitimate payment that shares signals with a scam."""
+    txn = generate_legitimate_transaction(timestamp, user_id)
+    kind = random.choice(["large_new_payee", "travelling", "new_phone", "genuine_collect"])
+    if kind == "large_new_payee":  # rent deposit, school fees, hospital bill
+        txn.update(is_new_beneficiary=True, transaction_type="p2p", amount=round(random.uniform(15000, 150000), 2),
+                   merchant_category=random.choice(["rent", "education", "medical", "transfer_p2p"]))
+    elif kind == "travelling":
+        txn.update(is_international=True, location=random.choice(["Dubai", "Singapore"]), is_new_beneficiary=True,
+                   amount=round(random.uniform(300, 20000), 2))
+    elif kind == "new_phone":
+        txn.update(is_new_device=True, device_id=f"DEV_NEW_{random.randint(1000, 9999)}")
+    else:
+        txn.update(transaction_type="collect_request", is_new_beneficiary=random.random() < 0.5)
+    return txn
+
+
+def generate_subtle_fraud_transaction(timestamp: datetime, user_id: str) -> Dict[str, Any]:
+    """A scam payment without the usual giveaways: the victim pays from their own phone, at home, by day."""
+    txn = generate_legitimate_transaction(timestamp, user_id)
+    kind = random.choice(["digital_arrest_transfer", "warmed_up_payee", "fake_merchant_qr", "fake_refund_collect"])
+    txn.update(is_fraud=True, fraud_type=kind, is_new_beneficiary=True, is_new_device=False)
+    if kind == "digital_arrest_transfer":
+        txn.update(amount=round(random.uniform(20000, 200000), 2), merchant_category="transfer_p2p", transaction_type="p2p")
+    elif kind == "warmed_up_payee":  # a small first payment made the payee "known"
+        txn.update(amount=round(random.uniform(10000, 80000), 2), merchant_category="transfer_p2p",
+                   transaction_type="p2p", is_new_beneficiary=False)
+    elif kind == "fake_merchant_qr":
+        txn.update(amount=round(random.uniform(500, 15000), 2), transaction_type="p2m")
+    else:
+        txn.update(amount=round(random.uniform(500, 8000), 2), merchant_category="transfer_p2p",
+                   transaction_type="collect_request")
+    return txn
 
 
 def generate_user_history(user_id: str, num_transactions: int = 50) -> List[Dict[str, Any]]:

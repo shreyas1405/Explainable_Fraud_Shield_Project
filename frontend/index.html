@@ -956,7 +956,7 @@
                     </div>
                 </div>
                 <div class="chart-container">
-                    <h3>🎯 Detection Accuracy by Modality</h3>
+                    <h3>🎯 Rule engine F1 on synthetic test data</h3>
                     <div class="chart-wrapper">
                         <canvas id="accuracyChart"></canvas>
                     </div>
@@ -1101,10 +1101,11 @@
             accuracyChart = new Chart(document.getElementById('accuracyChart'), {
                 type: 'radar',
                 data: {
-                    labels: ['UPI', 'Voice', 'Text', 'Cross-Modal', 'Explainability', 'Latency'],
+                    labels: ['UPI', 'Voice', 'Text', 'Combined'],
                     datasets: [{
-                        label: 'Performance Score',
-                        data: [85, 88, 90, 87, 95, 98],
+                        label: 'F1 x 100 at the 0.5 cutoff',
+                        // From docs/BENCHMARK.md; update both together.
+                        data: [28, 49, 72, 47],
                         backgroundColor: 'rgba(79, 125, 249, 0.2)',
                         borderColor: '#4f7df9',
                         pointBackgroundColor: '#4f7df9'

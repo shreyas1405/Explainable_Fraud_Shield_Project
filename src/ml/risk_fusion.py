@@ -93,77 +93,40 @@ class RiskFusionEngine:
         self.weights = weights or self.DEFAULT_WEIGHTS
         self.recent_events: Dict[str, List[Dict[str, Any]]] = {}
 
-    def _get_recent_events(self, user_id: str, hours: int = 4) -> List[Dict[str, Any]]:
-        """Get events for a user in the last N hours."""
-        if user_id not in self.recent_events:
-            return []
+    def _recent_events(self, user_id: str, hours: int = 4) -> List[Dict[str, Any]]:
+        """Signals seen for a user in the last N hours; older ones are forgotten."""
         cutoff = datetime.now() - timedelta(hours=hours)
-        self.recent_events[user_id] = [
-            e for e in self.recent_events[user_id]
-            if datetime.fromisoformat(e.get("timestamp", "2000-01-01T00:00:00")) >= cutoff
-        ]
+        self.recent_events[user_id] = [e for e in self.recent_events.get(user_id, []) if e["seen_at"] >= cutoff]
         return self.recent_events[user_id]
 
-    def add_event(self, event: Dict[str, Any]) -> None:
-        """Add an event to the user's history for correlation analysis."""
-        user_id = event.get("user_id") or event.get("sender_id")
-        if not user_id:
-            return
-        if user_id not in self.recent_events:
-            self.recent_events[user_id] = []
-        self.recent_events[user_id].append({
-            **event,
-            "timestamp": event.get("timestamp", datetime.now().isoformat())
-        })
+    @staticmethod
+    def _signal(modality: str, result: Dict[str, Any]) -> Dict[str, Any]:
+        """What the correlation rules need to know about one detector result."""
+        tags = {f["feature"] for f in result.get("top_features", []) if f["contribution"] > 0}
+        tags |= set(result.get("matched_categories", []))
+        if any("law enforcement" in e for e in result.get("explanations", [])):
+            tags.add("authority")
+        return {"modality": modality, "risk_score": result["risk_score"], "seen_at": datetime.now(),
+                "tags": {f"{modality}:{t}" for t in tags}}
 
-    def _detect_correlations(
-        self,
-        user_id: str,
-        current_modality: str,
-        current_risk_score: float,
-        current_event: Optional[Dict[str, Any]] = None
-    ) -> List[CorrelationPattern]:
-        """Detect cross-modal correlation patterns."""
-        if current_risk_score < 0.3:
-            return []
-
-        recent = self._get_recent_events(user_id, hours=4)
-        if not recent:
-            return []
-
-        recent_modalities = set()
-        for e in recent:
-            if "transaction_id" in e:
-                recent_modalities.add("upi")
-            elif "call_id" in e:
-                recent_modalities.add("voice")
-            elif "message_id" in e:
-                recent_modalities.add("text")
-
-        recent_modalities.add(current_modality)
-
-        triggered = []
-
-        if "voice" in recent_modalities and "upi" in recent_modalities:
-            if any(e.get("risk_score", 0) > 0.4 for e in recent if "call_id" in e):
-                triggered.append(CORRELATION_PATTERNS[0])
-
-        if "text" in recent_modalities and "upi" in recent_modalities:
-            if any(e.get("risk_score", 0) > 0.4 for e in recent if "message_id" in e):
-                triggered.append(CORRELATION_PATTERNS[1])
-
-        if recent_modalities == {"upi", "voice", "text"}:
-            if all(any(e.get("risk_score", 0) > 0.4 for e in recent if f"{mod}_id" in e or
-                       (mod == "upi" and "transaction_id" in e)) for mod in ["upi", "voice", "text"]):
-                triggered.append(CORRELATION_PATTERNS[2])
-
-        if "voice" in recent_modalities and "text" in recent_modalities:
-            triggered.append(CORRELATION_PATTERNS[3])
-
-        if "text" in recent_modalities and "upi" in recent_modalities:
-            triggered.append(CORRELATION_PATTERNS[4])
-
-        return triggered
+    @staticmethod
+    def _detect_correlations(signals: List[Dict[str, Any]]) -> List[CorrelationPattern]:
+        """Match patterns among risky signals, whether they came together or in separate requests."""
+        risky = [s for s in signals if s["risk_score"] > 0.4]
+        seen = {s["modality"] for s in risky}
+        tags = set().union(*(s["tags"] for s in risky))
+        new_payee = "upi:new_beneficiary" in tags
+        fires = {
+            "vishing_to_upi": "voice" in seen and new_payee,
+            "phishing_text_then_transfer": "text:suspicious_link" in tags and new_payee,
+            "triple_modal_attack": {"upi", "voice", "text"} <= seen,
+            "authority_voice_then_text": "voice:authority" in tags and "text" in seen,
+            "lottery_text_then_upi": "text:lottery_prize" in tags and new_payee,
+            "sim_swap_to_upi": {"voice:sim_swap", "upi:new_device"} <= tags,
+            "international_call_high_value": "voice:international" in tags
+                                             and bool(tags & {"upi:amount_threshold", "upi:amount_outlier"}),
+        }
+        return [p for p in CORRELATION_PATTERNS if fires[p.name]]
 
     def fuse(
         self,
@@ -205,22 +168,14 @@ class RiskFusionEngine:
             base_score = base_score * 0.7 + max_score * 0.3
 
         user_id = event_context.get("user_id") or event_context.get("sender_id") if event_context else None
-        correlations = []
-        correlation_boost = 0.0
-
+        signals = [self._signal(mod, res) for mod, res in active_results.items()]
+        earlier = self._recent_events(user_id) if user_id else []
+        correlations = self._detect_correlations(earlier + signals)
+        correlation_boost = min(0.3, sum(c.boost for c in correlations) * 0.5)
         if user_id:
-            current_modality = list(active_results.keys())[0]
-            current_score = active_results[current_modality]["risk_score"]
-            correlations = self._detect_correlations(
-                user_id, current_modality, current_score, event_context
-            )
-            correlation_boost = min(0.3, sum(c.boost for c in correlations) * 0.5)
+            self.recent_events[user_id] = earlier + signals
 
         final_score = min(1.0, base_score + correlation_boost)
-
-        if event_context and user_id:
-            event_with_score = {**event_context, "risk_score": final_score}
-            self.add_event(event_with_score)
 
         risk_level = (
             "CRITICAL" if final_score >= 0.8 else

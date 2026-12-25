@@ -2,7 +2,7 @@
 
 > **A multi-modal fraud detection system for UPI, Voice Phishing, and Social Engineering — with full explainability.**
 
-![Python](https://img.shields.io/badge/Python-3.14-blue?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.62-FF4B4B?logo=streamlit&logoColor=white)
 ![License](https://img.shields.io/badge/License-Internship_Project-yellow)
@@ -58,9 +58,7 @@ The system processes events in **real-time** (<500ms per check) and provides **p
 - Action recommendations: ALLOW / ALERT / HOLD / BLOCK
 
 ### ⚡ **Real-Time Performance**
-- Sub-2ms per single-modality check
-- Sub-5ms for unified cross-modal fusion
-- Target SLA: <500ms (achieved 100x better)
+- About 1 ms or less per decision, including cross-modal fusion ([measured](docs/BENCHMARK.md))
 
 ### 🎯 **Cross-Modal Correlation**
 - Detects compound attacks (e.g., vishing call + UPI transfer)
@@ -74,7 +72,7 @@ The system processes events in **real-time** (<500ms per check) and provides **p
 - Modality comparison bars
 
 ### 🛡️ **Pure Python Implementation**
-- No scipy/sklearn dependency (avoids compilation issues on Python 3.14)
+- No scipy/sklearn needed to run it; they are only used for the offline benchmark
 - Faster deployment
 - More transparent decision-making
 
@@ -295,14 +293,25 @@ The `test_live*` and `test_api` scripts call a running server at `http://127.0.0
 
 ## 📊 Performance Metrics
 
-| Metric | Target | Achieved | Status |
-|--------|--------|----------|--------|
-| Latency (single) | <500ms | 0.13-1.51ms | ✅ 330x better |
-| Latency (unified) | <500ms | 0.38ms | ✅ 1300x better |
-| Throughput | 100/sec | 500+/sec | ✅ 5x better |
-| Detection Rate | >80% | 85%+ | ✅ |
-| False Positives | <20% | <15% | ✅ |
-| Test Coverage | >80% | 100% (11/11) | ✅ |
+Measured on the held-out part of a 13,000-row synthetic dataset that includes subtle scams and genuine look-alikes. Synthetic results compare engines; they do not predict accuracy on real traffic. Full tables: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+| Test set | Rule engine at 0.5: recall / precision | Logistic regression: recall / precision |
+|---|---|---|
+| UPI payments | 17% / 83% | 88% / 74% |
+| Calls | 33% / 91% | 91% / 88% |
+| Messages | 70% / 75% | 92% / 62% |
+| Combined cases | 32% / 91% | 98% / 91% |
+
+- **The rule engine rarely raises a false alarm but misses many scams**, especially payments the victim makes from their own phone.
+- A decision takes about 1 ms or less (p99, rule engine). A full HTTP request including storage took 4.3 ms at p50 and 6.3 ms at p99 on a busy laptop.
+- The trained models are a comparison and are not used by the API.
+
+To reproduce:
+```powershell
+py -m pip install -r requirements-ml.txt
+py src/data/build_dataset.py
+py src/ml/train_and_eval.py
+```
 
 ---
 
