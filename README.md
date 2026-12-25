@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.62-FF4B4B?logo=streamlit&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.69-FF4B4B?logo=streamlit&logoColor=white)
 ![License](https://img.shields.io/badge/License-Internship_Project-yellow)
 ![Status](https://img.shields.io/badge/Status-Complete-success)
 
@@ -209,6 +209,16 @@ Streamlit opens at http://127.0.0.1:8501.
 | `FRAUD_SHIELD_RATE_LIMIT` | `120` | Requests per minute per address |
 | `FRAUD_SHIELD_DB` | `data/alerts.db` | Where alerts are stored |
 | `FRAUD_SHIELD_URL` | `http://127.0.0.1:8010` | The API that Streamlit and the live tests call |
+| `FRAUD_SHIELD_REDIS_URL` | not set | Counts the rate limit in Redis, so several API copies share it. If Redis is down, each copy counts for itself. |
+
+**In containers**
+```powershell
+Copy-Item .env.example .env   # then set FRAUD_SHIELD_API_KEY in it
+docker compose up --build
+```
+Same addresses as above. The containers run without root, with a read-only file system and no Linux capabilities. The API won't start if a file in `models/` doesn't match the hashes built into the image.
+
+**Monitoring:** `/metrics` serves Prometheus metrics (it needs the API key). `monitoring/` has the scrape config, alert rules and a Grafana dashboard.
 
 **Quick test**
 ```powershell
@@ -269,6 +279,8 @@ py -m pip install -r requirements-dev.txt
 py tests/test_e2e.py
 py -m pytest
 ```
+`tests/test_model_gate.py` fails if the rules or the models score lower than the released ones. GitHub Actions runs all of this plus security scans (`.github/workflows/`).
+
 The `test_live*` and `test_api` scripts call a running server at `http://127.0.0.1:8010` (change it with `FRAUD_SHIELD_URL`).
 
 ### Test Results: **11/11 PASSED ✅**
@@ -303,7 +315,7 @@ Measured on the held-out part of a 13,000-row synthetic dataset that includes su
 | Combined cases | 32% / 91% | 98% / 91% |
 
 - **The rule engine rarely raises a false alarm but misses many scams**, especially payments the victim makes from their own phone.
-- A decision takes about 1 ms or less (p99, rule engine). A full HTTP request including storage took 2.8 ms at p50 and 5.7 ms at p99 on a busy laptop.
+- A decision takes about 1 ms or less (p99, rule engine). A full request to the API container took 8.6 ms at p50 and 33 ms at p99 with one client, and 57 ms and 164 ms with eight, on a busy laptop. Run directly, without Docker, it was 2.8 ms and 5.7 ms.
 - The API adds the logistic-regression score to each reply as `second_opinion`. It is for information only: the rules alone decide the score, action and fraud flag.
 
 To reproduce:
@@ -319,6 +331,7 @@ py src/ml/train_and_eval.py
 
 | Endpoint | Method | Description | Response |
 |----------|--------|-------------|----------|
+| `/metrics` | GET | Prometheus metrics | text |
 | `/health` | GET | System health check | `{status, version, modules}` |
 | `/predict/upi` | POST | UPI transaction analysis | `{risk_score, risk_level, explanations}` |
 | `/predict/voice` | POST | Voice call analysis | `{risk_score, action, top_features}` |
@@ -436,6 +449,13 @@ py -m src.ml.apk_indicator_adapter D:\rea-work\out\03-android-apk-scam-indicator
 - **Type Hints:** All functions fully typed
 - **Test Documentation:** Each test has descriptive name
 - **This README:** Complete project documentation
+
+### Version 2
+- [Case study](docs/PORTFOLIO_CASE_STUDY.md): what changed, measured results, interview questions
+- [Scam response playbook](docs/SCAM_RESPONSE_PLAYBOOK.md): what a support team does with an alert
+- [Architecture and threat model](docs/ARCHITECTURE_V2_UPGRADE.md)
+- [Benchmark](docs/BENCHMARK.md)
+- [Google Cloud reference stack](infrastructure/terraform/README.md) (validated, never deployed)
 
 ### Module Documentation
 - `src/ml/upi_detector.py` — UPI fraud detection logic

@@ -35,6 +35,7 @@ CMD ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--serv
 
 FROM runtime AS api
 COPY --from=api-deps /venv /venv
+COPY start_server.py .
 COPY src src
 COPY frontend frontend
 COPY models models

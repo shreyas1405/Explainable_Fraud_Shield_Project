@@ -56,14 +56,14 @@ Design decisions:
 |---|---|---|---|
 | **S** | Calling the API without permission | `X-API-Key`, compared in constant time. When `FRAUD_SHIELD_API_KEY` is set, every route except `/` and `/health` needs it. Set but empty rejects everything. | Unset means open dev mode, with a warning at startup. One shared key, no users or roles. |
 | **S** | Another website calling the API through a victim's browser | CORS admits only `ALLOWED_ORIGINS`; no credentials, no wildcard default | None known for JSON posts |
-| **T** | Swapped or edited model file | SHA-256 checked before parsing; JSON only, no pickle | The hash sits beside the model. It catches corruption and careless edits, not an attacker who can write both files. Git history is the reference. |
+| **T** | Swapped or edited model file | SHA-256 checked before parsing; JSON only, no pickle. The container also checks the mounted files against hashes built into its image and won't start if one differs. | Outside the container the hash sits beside the model, so it catches corruption and careless edits, not an attacker who can write both files. |
 | **T** | Script injection through a message or payee name shown on the dashboard | The page escapes every value before adding it to HTML | Chart.js comes from a CDN |
 | **T** | APK entries that write outside their folder (path traversal) | Archive names checked before decoding; root file system read-only; scratch space only in tmpfs | A flaw in apktool itself, contained by the sandbox |
 | **R** | "That request was never made" | Request ID on every response and log line; alerts persist in SQLite | Alerts are not signed; someone with disk access can edit them |
 | **I** | Phone numbers, UPI IDs, account or Aadhaar numbers and OTPs in logs or stored alerts | Redacted before logging or storing. The caller still gets the full reply. | Names are not masked. The database is not encrypted. |
 | **I** | Error text revealing internals | Generic 500 with a request ID; the redacted trace goes to the log only | None known |
 | **I** | Live C2 links or bot tokens leaking through the lab report | URLs and IPs defanged, tokens and query strings removed, checked again by the adapter | New token formats |
-| **D** | Request floods | Sliding window per IP, counted before the key check so guessing is slowed too | Per process and in memory. Not a defence against a distributed flood. |
+| **D** | Request floods | Sliding window per IP, counted before the key check so guessing is slowed too | Per process unless Redis is configured. Not a defence against a distributed flood. |
 | **D** | Huge bodies or text | 1 MB body cap, length limits on text fields | |
 | **D** | Zip bombs | Limits on entry count, unpacked size and compression ratio; tmpfs, memory, CPU and PID caps behind them | A refused APK is reported as unread, never as clean |
 | **E** | Code running from an APK | Nothing is executed. No network, no capabilities, no new privileges, UID 1000 | A container escape |

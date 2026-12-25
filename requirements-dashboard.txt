@@ -1,5 +1,7 @@
 # What the Streamlit dashboard needs, and all its container installs.
-streamlit==1.62.0
+streamlit==1.69.0
 requests==2.34.2
 pandas==2.2.3
 numpy==2.5.2
+# Streamlit accepts older versions with known holes
+pillow>=13.0.0

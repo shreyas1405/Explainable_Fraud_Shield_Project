@@ -32,9 +32,11 @@ jobs:
       - name: Bandit
         if: ${{ !cancelled() }}
         run: bandit -q -r src dashboard scripts start_server.py -ll
+      # CVE-2026-137940: a crash in Pillow's ImageMath, fixed in 13.1.0, which is not on PyPI yet. The dashboard
+      # gets Pillow through Streamlit, never uses ImageMath and takes no images. Remove this once 13.1.0 is out.
       - name: pip-audit
         if: ${{ !cancelled() }}
-        run: pip-audit -r requirements-api.txt -r requirements-dashboard.txt -r requirements-ml.txt
+        run: pip-audit -r requirements-api.txt -r requirements-dashboard.txt -r requirements-ml.txt --ignore-vuln CVE-2026-137940
       - name: Secrets in the full history
         if: ${{ !cancelled() }}
         run: docker run --rm --network none -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --no-banner
@@ -51,6 +53,13 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --target "$TARGET" -t "fraud-shield-$TARGET:ci" .
+        env:
+          TARGET: ${{ matrix.target }}
+      - name: The container starts, locked down as in production, and reports healthy
+        run: |
+          docker run -d --name app --read-only --tmpfs /tmp --tmpfs /state:uid=10001 --cap-drop=ALL --security-opt=no-new-privileges -e FRAUD_SHIELD_API_KEY=ci-check "fraud-shield-$TARGET:ci"
+          for _ in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy ] && exit 0; sleep 1; done
+          docker logs app; exit 1
         env:
           TARGET: ${{ matrix.target }}
       - run: mkdir -p scan && docker save "fraud-shield-$TARGET:ci" -o scan/image.tar

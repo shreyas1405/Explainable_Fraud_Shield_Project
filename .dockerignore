@@ -2,6 +2,7 @@
 !requirements-api.txt
 !requirements-dashboard.txt
 !src
+!start_server.py
 !dashboard/app.py
 !frontend/index.html
 !models/*.json

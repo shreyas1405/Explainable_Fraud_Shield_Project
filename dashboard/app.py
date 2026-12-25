@@ -126,13 +126,13 @@ def render_live_demo():
 
     col1, col2, col3 = st.columns(3)
     with col1:
-        if st.button("Generate UPI Transaction", use_container_width=True):
+        if st.button("Generate UPI Transaction", width="stretch"):
             st.session_state["current_event"] = generate_random_event("upi")
     with col2:
-        if st.button("Generate Voice Call", use_container_width=True):
+        if st.button("Generate Voice Call", width="stretch"):
             st.session_state["current_event"] = generate_random_event("voice")
     with col3:
-        if st.button("Generate Text Message", use_container_width=True):
+        if st.button("Generate Text Message", width="stretch"):
             st.session_state["current_event"] = generate_random_event("text")
 
     if "current_event" in st.session_state and st.session_state["current_event"]:
@@ -248,7 +248,7 @@ def render_result(result: dict, event_type: str, actual_label: bool):
             }
             for k, v in result["modal_scores"].items()
         ])
-        st.dataframe(modal_df, use_container_width=True, hide_index=True)
+        st.dataframe(modal_df, width="stretch", hide_index=True)
 
     if "correlations" in result and result["correlations"]:
         st.markdown("### 🔗 Cross-Modal Correlations Detected")
@@ -422,7 +422,7 @@ def render_batch_analysis():
                     "Predicted Fraud": [tp, fp],
                     "Predicted Legit": [fn, tn]
                 }, index=["Actual Fraud", "Actual Legit"])
-                st.dataframe(cm_df, use_container_width=True)
+                st.dataframe(cm_df, width="stretch")
 
                 st.markdown("### Risk Score Distribution")
                 chart_data = df[["risk_score", "actual_fraud"]].copy()
