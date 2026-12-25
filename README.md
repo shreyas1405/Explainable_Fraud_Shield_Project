@@ -185,9 +185,7 @@ cd explainable-fraud-shield
 py -m pip install -r requirements.txt
 
 # 3. Generate synthetic data
-py src/data/generate_upi.py
-py src/data/generate_voice.py
-py src/data/generate_text.py
+py scripts/bootstrap_data.py
 ```
 
 ### Running the System
@@ -202,7 +200,7 @@ py start_all.py
 **Option 2: API Server Only**
 ```powershell
 py start_server.py
-# Then open frontend/index.html in browser
+# Then serve the frontend as in Option 3; opening index.html as a file is blocked by CORS
 ```
 
 **Option 3: Manual Start**
@@ -270,8 +268,11 @@ print(r.json())
 
 ### Run All Tests
 ```powershell
+py -m pip install -r requirements-dev.txt
 py tests/test_e2e.py
+py -m pytest
 ```
+The `test_live*` and `test_api` scripts call a running server at `http://127.0.0.1:8010` (change it with `FRAUD_SHIELD_URL`).
 
 ### Test Results: **11/11 PASSED ✅**
 
@@ -319,6 +320,14 @@ py tests/test_e2e.py
 | `/stats` | GET | System statistics | `{total_alerts, fraud_detected, ...}` |
 
 **API Documentation:** `http://127.0.0.1:8000/docs` (Swagger UI)
+
+Only local dashboards may call the API from a browser. To allow others, set `ALLOWED_ORIGINS` to a comma-separated list.
+
+### APK Risk Scoring
+Scores the JSON report of the offline APK sandbox (it never opens an APK itself):
+```powershell
+py -m src.ml.apk_indicator_adapter D:\rea-work\out\03-android-apk-scam-indicators.json
+```
 
 ---
 

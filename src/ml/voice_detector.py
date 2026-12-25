@@ -285,7 +285,7 @@ if __name__ == "__main__":
     import json
     import os
 
-    data_dir = r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\data'
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "data")
     with open(os.path.join(data_dir, 'voice_calls.json')) as f:
         calls = json.load(f)
 

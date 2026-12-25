@@ -1,8 +1,9 @@
 """Test the live API endpoints with actual fraud data."""
+import os
 import requests
 import json
 
-BASE = "http://127.0.0.1:8000"
+BASE = os.environ.get("FRAUD_SHIELD_URL", "http://127.0.0.1:8010")
 
 print("=" * 60)
 print(" LIVE API TESTS - Explainable Fraud Shield")

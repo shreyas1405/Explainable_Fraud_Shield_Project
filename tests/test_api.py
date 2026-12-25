@@ -1,7 +1,8 @@
+import os
 import requests
 import json
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = os.environ.get("FRAUD_SHIELD_URL", "http://127.0.0.1:8010")
 
 print("=" * 60)
 print("EXPLAINABLE FRAUD SHIELD - API TEST")

@@ -3,7 +3,7 @@ import sys
 import os
 
 # Add the src directory to path
-PROJECT_DIR = r"C:\Users\shrey\.antigravity-ide\projects\actual\shield"
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 SRC_DIR = os.path.join(PROJECT_DIR, "src")
 sys.path.insert(0, SRC_DIR)
 

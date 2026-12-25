@@ -5,7 +5,7 @@ import json
 import time
 from datetime import datetime
 
-sys.path.insert(0, r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\src')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from fastapi.testclient import TestClient
 from api.main import app
@@ -229,14 +229,14 @@ def t_stats():
 
 
 def t_dashboard_imports():
-    dashboard_path = r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\dashboard\app.py'
+    dashboard_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dashboard", "app.py")
     with open(dashboard_path, encoding='utf-8') as f:
         code = f.read()
     compile(code, dashboard_path, "exec")
 
 
 def t_data_files():
-    data_dir = r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\data'
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
     required = ['user_history_USR0001.json', 'test_transactions.json',
                 'voice_calls.json', 'text_messages.json']
     for f in required:

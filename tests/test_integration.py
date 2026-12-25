@@ -3,7 +3,7 @@ import sys
 import os
 import json
 
-sys.path.insert(0, r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\src')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from fastapi.testclient import TestClient
 from api.main import app

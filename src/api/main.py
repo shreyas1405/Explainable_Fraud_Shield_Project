@@ -50,14 +50,14 @@ def _initialize_detectors():
         "voice": os.path.join(data_dir, "voice_calls.json"),
     }
 
-    for path in history_files.values():
+    for kind, path in history_files.items():
         if os.path.exists(path):
             try:
-                with open(path, "r") as f:
+                with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                if "upi" in path:
+                if kind == "upi":
                     state.upi_detector.load_user_history([t for t in data if not t.get("is_fraud")])
-                elif "voice" in path:
+                elif kind == "voice":
                     state.voice_detector.load_user_history([c for c in data if not c.get("is_fraud")][:50])
             except Exception as e:
                 print(f"Warning: Failed to load {path}: {e}")
@@ -83,13 +83,26 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+DEFAULT_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080,http://localhost:8501,http://127.0.0.1:8501"
+
+# No cookies or auth headers are used, so credentials stay off.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    """Added after CORS so that preflight replies carry the headers too."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @app.get("/health", response_model=HealthResponse)

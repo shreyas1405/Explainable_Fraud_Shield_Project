@@ -310,12 +310,12 @@ if __name__ == "__main__":
     import json
     import os
     import sys
-    sys.path.insert(0, r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\src')
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from ml.upi_detector import UPIFraudDetector
     from ml.voice_detector import VoicePhishingDetector
     from ml.text_detector import SocialEngineeringDetector
 
-    data_dir = r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\data'
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "data")
 
     with open(os.path.join(data_dir, 'user_history_USR0001.json')) as f:
         upi_history = json.load(f)

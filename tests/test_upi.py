@@ -1,10 +1,10 @@
 import json
 import sys
 import os
-sys.path.insert(0, r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\src')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 from ml.upi_detector import UPIFraudDetector
 
-data_dir = r'C:\Users\shrey\OneDrive\Desktop\New folder\explainable-fraud-shield\data'
+data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 with open(os.path.join(data_dir, 'user_history_USR0001.json')) as f:
     history = json.load(f)

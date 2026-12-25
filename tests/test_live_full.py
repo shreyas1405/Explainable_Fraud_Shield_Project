@@ -7,7 +7,7 @@ import requests
 import json
 
 # Setup paths
-PROJECT_DIR = r"C:\Users\shrey\.antigravity-ide\projects\actual\shield"
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(PROJECT_DIR, "src")
 sys.path.insert(0, SRC_DIR)
 os.chdir(PROJECT_DIR)
@@ -16,7 +16,7 @@ os.chdir(PROJECT_DIR)
 def run_server():
     import uvicorn
     from api.main import app
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=8010, log_level="warning")
 
 server_thread = threading.Thread(target=run_server, daemon=True)
 server_thread.start()
@@ -25,7 +25,7 @@ server_thread.start()
 print("Starting server...")
 time.sleep(4)
 
-BASE = "http://127.0.0.1:8000"
+BASE = "http://127.0.0.1:8010"
 
 print("=" * 60)
 print(" LIVE API TESTS - Explainable Fraud Shield")

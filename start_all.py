@@ -11,7 +11,7 @@ import socketserver
 import webbrowser
 
 # Add src to path
-PROJECT_DIR = r"C:\Users\shrey\.antigravity-ide\projects\actual\shield"
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 SRC_DIR = os.path.join(PROJECT_DIR, "src")
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
 sys.path.insert(0, SRC_DIR)

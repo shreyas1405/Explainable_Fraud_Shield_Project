@@ -1,6 +1,6 @@
-import re
+import os
 
-with open(r'C:\Users\shrey\.antigravity-ide\projects\actual\shield\frontend\index.html', 'r', encoding='utf-8') as f:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "index.html"), 'r', encoding='utf-8') as f:
     content = f.read()
 
 print(f"File size: {len(content)} chars")
