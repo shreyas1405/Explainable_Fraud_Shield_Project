@@ -85,7 +85,8 @@ class RiskFusionEngine:
     DEFAULT_WEIGHTS = {
         "upi": 0.40,
         "voice": 0.30,
-        "text": 0.30
+        "text": 0.30,
+        "apk": 0.30
     }
 
     def __init__(self, weights: Optional[Dict[str, float]] = None):
@@ -97,10 +98,11 @@ class RiskFusionEngine:
         if user_id not in self.recent_events:
             return []
         cutoff = datetime.now() - timedelta(hours=hours)
-        return [
+        self.recent_events[user_id] = [
             e for e in self.recent_events[user_id]
             if datetime.fromisoformat(e.get("timestamp", "2000-01-01T00:00:00")) >= cutoff
         ]
+        return self.recent_events[user_id]
 
     def add_event(self, event: Dict[str, Any]) -> None:
         """Add an event to the user's history for correlation analysis."""
@@ -168,13 +170,15 @@ class RiskFusionEngine:
         upi_result: Optional[Dict[str, Any]] = None,
         voice_result: Optional[Dict[str, Any]] = None,
         text_result: Optional[Dict[str, Any]] = None,
+        apk_result: Optional[Dict[str, Any]] = None,
         event_context: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """Fuse multiple modality results into a unified risk assessment."""
         results = {
             "upi": upi_result,
             "voice": voice_result,
-            "text": text_result
+            "text": text_result,
+            "apk": apk_result
         }
         active_results = {k: v for k, v in results.items() if v is not None}
 

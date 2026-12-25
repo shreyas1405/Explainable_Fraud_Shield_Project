@@ -141,6 +141,7 @@ class UPIFraudDetector:
             t for t in recent
             if datetime.fromisoformat(t["timestamp"]) >= window_start
         ]
+        self.recent_transactions[user_id] = recent_in_window
         count = len(recent_in_window) + 1
 
         if count >= self.velocity_threshold:

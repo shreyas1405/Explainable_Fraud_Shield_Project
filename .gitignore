@@ -50,6 +50,8 @@ logs/
 *.swp
 
 # Generated test data
+/data/splits/
+/data/*.db*
 /data/*.json
 !/data/.gitkeep
 ```

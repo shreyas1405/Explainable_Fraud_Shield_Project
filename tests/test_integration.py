@@ -1,6 +1,7 @@
 """Integration test using FastAPI TestClient (no server needed)."""
 import sys
 import os
+os.environ.setdefault("FRAUD_SHIELD_DB", ":memory:")
 import json
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))

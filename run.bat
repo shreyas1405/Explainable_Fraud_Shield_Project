@@ -27,20 +27,20 @@ if not exist "data\test_transactions.json" (
 echo.
 echo [3/3] Starting services...
 echo.
-echo Starting API server on http://localhost:8000
-start "Fraud Shield API" py -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+echo Starting API server on http://127.0.0.1:8010
+start "Fraud Shield API" py -m uvicorn src.api.main:app --host 127.0.0.1 --port 8010 --no-proxy-headers
 
 timeout /t 3 /nobreak >nul
 
-echo Starting Streamlit dashboard on http://localhost:8501
-start "Fraud Shield Dashboard" streamlit run dashboard\app.py
+echo Starting Streamlit dashboard on http://127.0.0.1:8501
+start "Fraud Shield Dashboard" py -m streamlit run dashboard\app.py --server.address 127.0.0.1 --server.port 8501
 
 echo.
 echo ============================================
 echo  Services started!
-echo  API:        http://localhost:8000
-echo  Dashboard:  http://localhost:8501
-echo  API Docs:   http://localhost:8000/docs
+echo  API:        http://127.0.0.1:8010
+echo  Dashboard:  http://127.0.0.1:8501
+echo  API Docs:   http://127.0.0.1:8010/docs
 echo ============================================
 echo.
 echo Press any key to run tests...

@@ -976,8 +976,8 @@
     </div>
 
     <script>
-        const API_BASE = 'http://127.0.0.1:8000';
-        let alertCount = 0;
+        const API_BASE = location.origin;
+        const counts = { upi: 0, voice: 0, text: 0 };
         let fraudCount = 0;
         let latencies = [];
         let recentScores = [];
@@ -1002,6 +1002,29 @@
                 document.querySelector('.status-badge').style.borderColor = 'rgba(255, 77, 109, 0.3)';
                 document.querySelector('.status-dot').style.background = '#ff4d6d';
             }
+        }
+
+        // Results quote the message being checked, so they may contain hostile HTML.
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        }
+
+        async function postEvent(path, payload) {
+            const send = () => fetch(`${API_BASE}${path}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-Key': sessionStorage.getItem('apiKey') || '' },
+                body: JSON.stringify(payload)
+            });
+            let r = await send();
+            if (r.status === 401) {
+                const key = prompt('This server needs an API key:');
+                if (key) {
+                    sessionStorage.setItem('apiKey', key.trim());
+                    r = await send();
+                }
+            }
+            if (!r.ok) throw new Error(`The API refused the request (${r.status})`);
+            return r.json();
         }
 
         function switchTab(tab) {
@@ -1136,7 +1159,7 @@
 
         function renderResult(result, containerId, modality = 'upi') {
             const riskLevel = result.risk_level || result.fused_risk_level;
-            const riskScore = result.risk_score || result.fused_risk_score;
+            const riskScore = result.risk_score ?? result.fused_risk_score;
             const isFraud = result.is_fraud;
             const action = result.action;
             const explanations = result.explanations || result.all_explanations || [];
@@ -1152,7 +1175,7 @@
                     const pct = Math.round((f.contribution || 0) * 100);
                     featuresHtml += `
                         <div class="feature-bar">
-                            <div class="feature-name">${f.feature}</div>
+                            <div class="feature-name">${escapeHtml(f.feature)}</div>
                             <div class="feature-bar-bg">
                                 <div class="feature-bar-fill" style="width: ${pct}%"></div>
                             </div>
@@ -1178,7 +1201,7 @@
                     explanationsHtml += `
                         <div class="explanation-item ${modClass}">
                             <span class="explanation-modality ${modClass}">${modName}</span>
-                            <span>${cleanExp}</span>
+                            <span>${escapeHtml(cleanExp)}</span>
                         </div>
                     `;
                 });
@@ -1237,16 +1260,14 @@
         }
 
         function updateStats(result, modality, processingTime) {
-            alertCount++;
+            if (modality in counts) counts[modality]++;
             if (result.is_fraud) fraudCount++;
 
             const riskLevel = (result.risk_level || result.fused_risk_level || '').toUpperCase();
             const riskDist = { MINIMAL: 0, LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0 };
             if (riskDist.hasOwnProperty(riskLevel)) riskDist[riskLevel]++;
 
-            if (modality === 'upi') {
-                document.getElementById('upiAlerts').textContent = alertCount;
-            }
+            for (const m in counts) document.getElementById(`${m}Alerts`).textContent = counts[m];
 
             if (processingTime > 0) {
                 latencies.push(processingTime);
@@ -1268,14 +1289,7 @@
             latencyChart.update();
 
             document.getElementById('fraudDetected').textContent = fraudCount;
-            document.getElementById('voiceAlerts').textContent = Math.floor(alertCount * 0.3);
-            document.getElementById('textAlerts').textContent = Math.floor(alertCount * 0.4);
-
-            alertChart.data.datasets[0].data = [
-                document.getElementById('upiAlerts').textContent,
-                document.getElementById('voiceAlerts').textContent,
-                document.getElementById('textAlerts').textContent
-            ];
+            alertChart.data.datasets[0].data = [counts.upi, counts.voice, counts.text];
             alertChart.update();
 
             const current = riskChart.data.datasets[0].data;
@@ -1329,17 +1343,12 @@
             };
 
             try {
-                const r = await fetch(`${API_BASE}/predict/upi`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await r.json();
+                const result = await postEvent('/predict/upi', payload);
                 renderResult(result, 'upiResult', 'upi');
             } catch (err) {
                 document.getElementById('upiResult').innerHTML = `
                     <div class="connection-error">
-                        ❌ Cannot connect to API at ${API_BASE}. Make sure the server is running.
+                        ❌ ${escapeHtml(err.message)}. Make sure the server is running at ${API_BASE}.
                     </div>
                 `;
             }
@@ -1376,16 +1385,11 @@
             };
 
             try {
-                const r = await fetch(`${API_BASE}/predict/voice`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await r.json();
+                const result = await postEvent('/predict/voice', payload);
                 renderResult(result, 'voiceResult', 'voice');
             } catch (err) {
                 document.getElementById('voiceResult').innerHTML = `
-                    <div class="connection-error">❌ Cannot connect to API</div>
+                    <div class="connection-error">❌ ${escapeHtml(err.message)}</div>
                 `;
             }
 
@@ -1408,16 +1412,11 @@
             };
 
             try {
-                const r = await fetch(`${API_BASE}/predict/text`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await r.json();
+                const result = await postEvent('/predict/text', payload);
                 renderResult(result, 'textResult', 'text');
             } catch (err) {
                 document.getElementById('textResult').innerHTML = `
-                    <div class="connection-error">❌ Cannot connect to API</div>
+                    <div class="connection-error">❌ ${escapeHtml(err.message)}</div>
                 `;
             }
 
@@ -1472,20 +1471,15 @@
             };
 
             try {
-                const r = await fetch(`${API_BASE}/predict/unified`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                const result = await postEvent('/predict/unified', {
                         upi_transaction: upiPayload,
                         voice_call: voicePayload,
                         text_message: textPayload
-                    })
-                });
-                const result = await r.json();
+                    });
                 renderResult(result, 'unifiedResult', 'unified');
             } catch (err) {
                 document.getElementById('unifiedResult').innerHTML = `
-                    <div class="connection-error">❌ Cannot connect to API</div>
+                    <div class="connection-error">❌ ${escapeHtml(err.message)}</div>
                 `;
             }
 

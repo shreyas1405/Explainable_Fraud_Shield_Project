@@ -25,7 +25,8 @@ from data.generate_voice import generate_legitimate_call, generate_fraudulent_ca
 from data.generate_text import generate_legitimate_text, generate_fraudulent_text
 
 
-API_BASE = "http://localhost:8000"
+API_BASE = os.environ.get("FRAUD_SHIELD_URL", "http://127.0.0.1:8010")
+API_HEADERS = {"X-API-Key": os.environ.get("FRAUD_SHIELD_API_KEY", "")}
 
 
 st.set_page_config(
@@ -179,13 +180,13 @@ def generate_random_event(event_type: str) -> dict:
 def call_api(event_type: str, payload: dict) -> dict:
     try:
         endpoint = {"upi": "upi", "voice": "voice", "text": "text"}[event_type]
-        r = requests.post(f"{API_BASE}/predict/{endpoint}", json=payload, timeout=5)
+        r = requests.post(f"{API_BASE}/predict/{endpoint}", json=payload, headers=API_HEADERS, timeout=5)
         if r.status_code == 200:
             return r.json()
         st.error(f"API error: {r.status_code} - {r.text}")
         return None
     except requests.exceptions.ConnectionError:
-        st.warning("⚠️ API not running. Start it with: `py -m uvicorn src.api.main:app --port 8000`")
+        st.warning("⚠️ API not running. Start it with: `py -m uvicorn src.api.main:app --port 8010`")
         return None
     except Exception as e:
         st.error(f"Error: {e}")
@@ -354,6 +355,7 @@ def render_manual_test():
                             "voice_call": voice_payload,
                             "text_message": text_payload
                         },
+                        headers=API_HEADERS,
                         timeout=5
                     )
                     if r.status_code == 200:
@@ -424,10 +426,10 @@ def render_batch_analysis():
 def render_system_stats():
     st.header("📈 System Statistics")
     try:
-        r = requests.get(f"{API_BASE}/stats", timeout=3)
+        r = requests.get(f"{API_BASE}/stats", headers=API_HEADERS, timeout=3)
         if r.status_code == 200:
             stats = r.json()
-            col1, col2, col3 = st.columns(3)
+            col1, col2, col3, col4, col5, col6 = st.columns(6)
             col1.metric("Total Alerts", stats.get("total_alerts", 0))
             col2.metric("UPI Alerts", stats.get("upi_alerts", 0))
             col3.metric("Voice Alerts", stats.get("voice_alerts", 0))
@@ -437,7 +439,7 @@ def render_system_stats():
         else:
             st.warning("API not available")
     except requests.exceptions.ConnectionError:
-        st.warning("⚠️ API not running. Start it with: `py -m uvicorn src.api.main:app --port 8000`")
+        st.warning("⚠️ API not running. Start it with: `py -m uvicorn src.api.main:app --port 8010`")
 
     st.markdown("---")
     st.markdown("### 🏗️ Architecture")

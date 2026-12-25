@@ -1,6 +1,7 @@
 """End-to-end test that validates all modules work together."""
 import sys
 import os
+os.environ.setdefault("FRAUD_SHIELD_DB", ":memory:")
 import json
 import time
 from datetime import datetime

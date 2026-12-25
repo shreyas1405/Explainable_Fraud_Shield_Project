@@ -137,7 +137,7 @@ explainable-fraud-shield/
 │   │   ├── risk_fusion.py        # Cross-modal fusion
 │   │   └── explainability.py     # Explanation formatter
 │   ├── 📂 api/                   # FastAPI Backend
-│   │   ├── main.py               # 7 API endpoints
+│   │   ├── main.py               # API endpoints
 │   │   └── models.py             # Pydantic schemas
 │   └── 📂 data/                  # Synthetic Data Generators
 │       ├── generate_upi.py       # 500 UPI transactions
@@ -190,30 +190,29 @@ py scripts/bootstrap_data.py
 
 ### Running the System
 
-**Option 1: Start Everything (Recommended)**
-```powershell
-py start_all.py
-```
-- API: http://127.0.0.1:8000
-- Frontend: http://127.0.0.1:8080
-
-**Option 2: API Server Only**
+**API and web dashboard**
 ```powershell
 py start_server.py
-# Then serve the frontend as in Option 3; opening index.html as a file is blocked by CORS
 ```
+Open http://127.0.0.1:8010. API docs are at http://127.0.0.1:8010/docs.
 
-**Option 3: Manual Start**
+**API and Streamlit dashboard**
 ```powershell
-# Terminal 1: API Server
-py -m uvicorn src.api.main:app --port 8000
-
-# Terminal 2: Frontend Server
-cd frontend
-py -m http.server 8080
+py start.py
 ```
+Streamlit opens at http://127.0.0.1:8501.
 
-**Option 4: Quick Test**
+**Settings (environment variables)**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FRAUD_SHIELD_API_KEY` | not set | When set, every call except `/` and `/health` needs it in `X-API-Key`. Not set means open development mode. |
+| `ALLOWED_ORIGINS` | local dashboards | Comma-separated sites that may call the API from a browser |
+| `FRAUD_SHIELD_RATE_LIMIT` | `120` | Requests per minute per address |
+| `FRAUD_SHIELD_DB` | `data/alerts.db` | Where alerts are stored |
+| `FRAUD_SHIELD_URL` | `http://127.0.0.1:8010` | The API that Streamlit and the live tests call |
+
+**Quick test**
 ```powershell
 py tests/test_e2e.py
 # Expected: 11/11 tests passed / ALL SYSTEMS GO
@@ -242,7 +241,7 @@ upi = {
     "transaction_type": "p2p"
 }
 
-r = requests.post("http://127.0.0.1:8000/predict/upi", json=upi)
+r = requests.post("http://127.0.0.1:8010/predict/upi", json=upi)
 print(r.json())
 ```
 
@@ -315,13 +314,15 @@ The `test_live*` and `test_api` scripts call a running server at `http://127.0.0
 | `/predict/upi` | POST | UPI transaction analysis | `{risk_score, risk_level, explanations}` |
 | `/predict/voice` | POST | Voice call analysis | `{risk_score, action, top_features}` |
 | `/predict/text` | POST | Text message analysis | `{risk_score, matched_categories}` |
+| `/predict/apk` | POST | App risk from the APK lab's defanged indicators | `{risk_score, action, top_features}` |
 | `/predict/unified` | POST | Cross-modal fusion | `{fused_risk_score, modal_scores, correlations}` |
 | `/alerts/recent` | GET | Recent alerts history | `{alerts: [...]}` |
+| `/alerts/export` | GET | All stored alerts as JSON | `{alerts: [...]}` |
 | `/stats` | GET | System statistics | `{total_alerts, fraud_detected, ...}` |
 
-**API Documentation:** `http://127.0.0.1:8000/docs` (Swagger UI)
+**API Documentation:** `http://127.0.0.1:8010/docs` (Swagger UI)
 
-Only local dashboards may call the API from a browser. To allow others, set `ALLOWED_ORIGINS` to a comma-separated list.
+Phone numbers, UPI IDs, account numbers and OTPs are masked in logs and stored alerts. See [the v2 architecture and threat model](docs/ARCHITECTURE_V2_UPGRADE.md).
 
 ### APK Risk Scoring
 Scores the JSON report of the offline APK sandbox (it never opens an APK itself):
@@ -421,7 +422,7 @@ py -m src.ml.apk_indicator_adapter D:\rea-work\out\03-android-apk-scam-indicator
 
 ## 📚 Documentation
 
-- **API Reference:** Available at `http://127.0.0.1:8000/docs` (Swagger)
+- **API Reference:** Available at `http://127.0.0.1:8010/docs` (Swagger)
 - **Code Comments:** Every module has docstrings
 - **Type Hints:** All functions fully typed
 - **Test Documentation:** Each test has descriptive name

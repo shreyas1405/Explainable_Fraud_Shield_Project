@@ -1,6 +1,7 @@
 """Start server and test all endpoints in one process."""
 import sys
 import os
+os.environ.setdefault("FRAUD_SHIELD_DB", ":memory:")
 import threading
 import time
 import requests

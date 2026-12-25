@@ -94,7 +94,7 @@ class VoicePhishingDetector:
         if any(caller.startswith(prefix) for prefix in self.SUSPICIOUS_PREFIXES):
             return 0.85, f"Caller number '{caller}' is from high-risk country for scams"
 
-        if not INDIAN_NUMBER_PATTERN.match(caller):
+        if not INDIAN_NUMBER_PATTERN.match(re.sub(r"[\s-]", "", caller)):
             return 0.6, f"Caller number '{caller}' has unusual format"
 
         return 0.0, f"Caller number '{caller}' is standard Indian mobile"
@@ -156,6 +156,7 @@ class VoicePhishingDetector:
             c for c in recent
             if datetime.fromisoformat(c["timestamp"]) >= window_start
         ]
+        self.recent_calls[user_id] = recent_in_window
         count = len(recent_in_window) + 1
 
         if count >= self.high_velocity_threshold:

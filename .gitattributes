@@ -1,0 +1,2 @@
+# Hashes in models/model_card.json cover exact bytes
+models/*.json -text

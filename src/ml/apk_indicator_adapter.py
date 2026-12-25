@@ -18,16 +18,17 @@ from typing import Any, Dict, List
 from .upi_detector import FeatureContribution
 
 P = "android.permission."
-LIVE_URL = re.compile(r"https?://", re.I)
+LIVE_URL = re.compile(r"(?:https?|wss?|ftp)://", re.I)
 
 WEIGHTS = {
     "sms_exfil_combo": 0.50,
     "accessibility_overlay_combo": 0.50,
-    "suspicious_endpoint": 0.40,
+    "hardcoded_webhook": 0.40,
     "upi_intent_redirect": 0.30,
-    "dropper_combo": 0.30,
+    "dynamic_dex_loader": 0.30,
     "notification_access": 0.30,
     "call_interception": 0.20,
+    "debug_or_test_cert": 0.20,
     "webview_bridge": 0.10,
 }
 
@@ -73,7 +74,7 @@ def _features(apk: Dict[str, Any]) -> List[FeatureContribution]:
 
     if "suspicious_endpoint" in found:
         kinds = sorted({e.split(":", 1)[0] for e in found["suspicious_endpoint"]})
-        add("suspicious_endpoint", 0.9, kinds,
+        add("hardcoded_webhook", 0.9, kinds,
             f"Contains a {', '.join(kinds).replace('_', ' ')} address, often used to collect stolen data")
 
     if "upi_hardcoded_payee" in found:
@@ -85,14 +86,18 @@ def _features(apk: Dict[str, Any]) -> List[FeatureContribution]:
 
     installs, loads = has("REQUEST_INSTALL_PACKAGES"), "dynamic_dex_loading" in found
     if installs and loads:
-        add("dropper_combo", 0.9, True, "Can install other apps and load hidden code after installation")
+        add("dynamic_dex_loader", 0.9, True, "Can install other apps and load hidden code after installation")
     elif installs or loads:
-        add("dropper_combo", 0.4, True, "Can install other apps" if installs else "Loads extra code while running")
+        add("dynamic_dex_loader", 0.4, True, "Can install other apps" if installs else "Loads extra code while running")
 
     if "notification_listener" in found:
         add("notification_access", 0.7, True, "Can read your notifications, including bank alerts and OTPs")
     if "call_receiver" in found and has("READ_CALL_LOG", "READ_PHONE_STATE", "PROCESS_OUTGOING_CALLS"):
         add("call_interception", 0.6, True, "Watches your incoming or outgoing calls")
+    signature = apk.get("signature") or {}
+    if signature.get("debug_certificate") or signature.get("verified") is False:
+        add("debug_or_test_cert", 0.8, True,
+            "Signed with a developer test key" if signature.get("debug_certificate") else "Has no valid signature")
     if "webview_js_bridge" in found:
         add("webview_bridge", 0.5, True, "Lets web pages inside the app call its code")
     return features
