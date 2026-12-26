@@ -98,7 +98,7 @@ The threat model is in [ARCHITECTURE_V2_UPGRADE.md](ARCHITECTURE_V2_UPGRADE.md),
 - No real transaction, call, message or app has been tested. The app lab has only decoded one harmless app built for the purpose.
 - The rules still miss most subtle scams. Lowering the cutoff to 0.4 raises payment detection to 38% and false alarms to 6%, and it still catches none of the payments victims make from their own phone.
 - One shared API key, with no users or roles. Names are not masked. The alert database is not encrypted.
-- The GitHub workflows have been linted and their steps run on my laptop. They have not run on GitHub.
+- The GitHub workflows passed on their first run, on 26 December 2026. They test and scan the code but do not deploy it anywhere.
 
 Next I would record what reviewers decide when the two engines disagree. Without that, there is no honest way to give the model more say.
 
